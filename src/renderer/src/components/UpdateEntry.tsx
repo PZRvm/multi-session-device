@@ -47,7 +47,7 @@ const HeaderButton = styled(PopoverIconButton)`
 
 const AboutRow = styled.div`
   display: flex;
-  align-items: stretch;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
   margin-top: 22px;
@@ -57,16 +57,14 @@ const AboutRow = styled.div`
   & .update-copy {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 2px;
     min-width: 0;
   }
 
-  & h2 {
-    margin: 0;
-  }
-
+  & h2,
   & .description {
     margin: 0;
+    line-height: 1.25;
   }
 `
 
