@@ -47,12 +47,19 @@ const HeaderButton = styled(PopoverIconButton)`
 
 const AboutRow = styled.div`
   display: flex;
-  align-items: center;
+  align-items: stretch;
   justify-content: space-between;
   gap: 12px;
   margin-top: 22px;
   border-top: 1px solid var(--board-hairline);
   padding-top: 12px;
+
+  & .update-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
 
   & h2 {
     margin: 0;
@@ -60,10 +67,6 @@ const AboutRow = styled.div`
 
   & .description {
     margin: 0;
-  }
-
-  & .description:not(:empty) {
-    margin-top: 4px;
   }
 `
 
@@ -187,7 +190,7 @@ export default function UpdateEntry({
 
   return (
     <AboutRow title={preview ? copy.errors.development : undefined}>
-      <div>
+      <div className="update-copy">
         <h2>{copy.title}</h2>
         <p className="description" role="status">
           {status}
