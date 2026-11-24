@@ -21,8 +21,11 @@ export type WirelessRepairOutcome =
 const zhCN = {
   busy: '正在修复 ADB 连接，请稍后重试',
   repair: '修复连接',
+  repairTooltip: '确认后重启共享 ADB 并重连，其他设备和 Android Studio 调试会短暂中断。',
   retry: '重试',
+  retryTooltip: '用当前连接方式再试一次。',
   copy: '复制诊断',
+  copyTooltip: '将连接失败详情复制到剪贴板，便于排查。',
   copied: '诊断已复制',
   confirm: '重启 ADB 并重试连接？',
   impact:
@@ -50,8 +53,11 @@ const zhCN = {
 const zhTW: typeof zhCN = {
   busy: '正在修復 ADB 連線，請稍後重試',
   repair: '修復連線',
+  repairTooltip: '確認後重新啟動共用 ADB 並重新連線，其他裝置和 Android Studio 偵錯會短暫中斷。',
   retry: '重試',
+  retryTooltip: '用目前的連線方式再試一次。',
   copy: '複製診斷',
+  copyTooltip: '將連線失敗詳情複製到剪貼簿，方便排查。',
   copied: '診斷已複製',
   confirm: '重新啟動 ADB 並重試連線？',
   impact:
@@ -79,8 +85,12 @@ const zhTW: typeof zhCN = {
 const enUS: typeof zhCN = {
   busy: 'ADB connection repair is in progress. Try again shortly.',
   repair: 'Repair connection',
+  repairTooltip:
+    'Restarts shared ADB after confirmation. Other devices and Android Studio debugging briefly disconnect.',
   retry: 'Retry',
+  retryTooltip: 'Try again using the current connection method.',
   copy: 'Copy diagnostics',
+  copyTooltip: 'Copy connection failure details to the clipboard for troubleshooting.',
   copied: 'Diagnostics copied',
   confirm: 'Restart ADB and retry this connection?',
   impact:
