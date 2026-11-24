@@ -116,6 +116,8 @@ const zhCN = {
   deleteFrozenTitle: '元数据写入已冻结，暂不能删除（详情见列表上方汇总）',
   // ---- 画布与占位区 ----
   connecting: '连接设备画面…',
+  screenPrivacyTitle: '画面受隐私保护',
+  screenPrivacyHint: '请在手机上输入密码或完成当前操作。',
   streamError: '画面连接失败',
   streamClosed: '画面已关闭',
   preparing: '正在准备画面…',
@@ -377,6 +379,8 @@ const zhTW: MainWindowCopy = {
   deleteTitle: '刪除',
   deleteFrozenTitle: '中繼資料寫入已凍結，暫不能刪除（詳見列表上方匯總）',
   connecting: '連接裝置畫面…',
+  screenPrivacyTitle: '畫面受隱私保護',
+  screenPrivacyHint: '請在手機上輸入密碼或完成目前的操作。',
   streamError: '畫面連接失敗',
   streamClosed: '畫面已關閉',
   preparing: '正在準備畫面…',
@@ -640,6 +644,8 @@ const enUS: MainWindowCopy = {
   deleteFrozenTitle:
     'Metadata writes are frozen; deletion is unavailable (see the summary above the list)',
   connecting: 'Connecting to device screen…',
+  screenPrivacyTitle: 'Screen content is protected',
+  screenPrivacyHint: 'Enter the password or complete this step on your phone.',
   streamError: 'Screen connection failed',
   streamClosed: 'Screen closed',
   preparing: 'Preparing the screen…',

@@ -360,6 +360,7 @@ description: Master index of the book — the map of every document. Regenerate 
 - [2026-11-10-无线scrcpy熄屏停帧与建流泄漏谱系.md](notes/learn/2026-11/2026-11-10-无线scrcpy熄屏停帧与建流泄漏谱系.md) — 无线 scrcpy 三事实——熄屏(doze)时表面编码器零帧且 resetVideo 救不回、建流失败/中断会泄漏 server+forward（transport 未归还时不跑 teardown）、无线链路实测基线（5GHz/RTT 50ms/吞吐 31-35Mbps/冷启动 1-2s）
 - [2026-11-23-isolated-update-package.md](notes/learn/2026-11/2026-11-23-isolated-update-package.md) — 隔离应用升级测试需要拆分应用身份、数据和更新缓存，关闭真实设备跟踪并明确打包输入
 - [2026-11-23-release-draft-lookup.md](notes/learn/2026-11/2026-11-23-release-draft-lookup.md) — GitHub 待发布草稿须通过有写权限的分页 Releases 列表定位，再以合并 SHA 和产物摘要核对
+- [2026-11-24-secure-window-mirroring.md](notes/learn/2026-11/2026-11-24-secure-window-mirroring.md) — 真机密码页投屏黑屏可用当前显示的可见安全窗口标记定位，检测需考虑安卓版本和厂商输出格式
 
 ### notes/learn/2026-12/
 
@@ -415,6 +416,7 @@ description: Master index of the book — the map of every document. Regenerate 
 - [2026-11-23-mac-update-review-fixes.md](notes/summary/2026-11/2026-11-23-mac-update-review-fixes.md) — 使用临时签名包验证 Mac 普通退出不会安装更新，以及下载失败换版后可重新确认和安装
 - [2026-11-23-release-1.0.2.md](notes/summary/2026-11/2026-11-23-release-1.0.2.md) — 首个应用内更新稳定版 1.0.2 的合并、Windows 安装回归、草稿恢复和公开资产复核
 - [2026-11-23-update-ui-parity.md](notes/summary/2026-11/2026-11-23-update-ui-parity.md) — 以多会话测试浏览器的实际渲染为参照，校准多开模拟器的软件更新详情和关于页状态文案
+- [2026-11-24-screen-privacy-hint.md](notes/summary/2026-11/2026-11-24-screen-privacy-hint.md) — 真机投屏检测到安全窗口时提示在手机上继续操作，记录自动化验证和荣耀真机取样范围
 
 ### notes/summary/2026-12/
 
@@ -562,6 +564,7 @@ description: Master index of the book — the map of every document. Regenerate 
 - [2026-11-10-wireless-stream-robustness.md](plans/2026-11-10-wireless-stream-robustness.md) — 无线投屏三项健壮性修复——建流失败不泄漏 server 进程、无线视图激活/恢复时唤醒屏幕、建立期首次失败自动重试一次
 - [2026-11-23-in-app-update.md](plans/2026-11-23-in-app-update.md) — 按多会话测试浏览器的 Sparkle、electron-updater 与 NSIS 机制规划多开模拟器的更新、发布和设备保护
 - [2026-11-23-release-1.0.2.md](plans/2026-11-23-release-1.0.2.md) — 通过同仓库 dev 到 main 的 PR 发布首个支持应用内更新的稳定版，并核验 Windows 安装、签名包和发布资产
+- [2026-11-24-screen-privacy-hint.md](plans/2026-11-24-screen-privacy-hint.md) — 真机投屏读取前台安全窗口和可见安全键盘，提示用户在手机上完成操作
 - [2026-12-02-screenshot-editor-toolbar-zoom.md](plans/2026-12-02-screenshot-editor-toolbar-zoom.md) — 图片编辑器顶部工具条不再换行并放宽窗口最小宽度，画布支持 Ctrl/⌘+滚轮缩放
 - [README.md](plans/README.md) — Plans directory usage — implementation plans land here once the Phase 2 design is complete, with naming and the plan template
 
@@ -576,4 +579,4 @@ description: Master index of the book — the map of every document. Regenerate 
 
 - [windows-support.md](todos/windows-support.md) — Windows 支持的六份开发计划清单——每份做什么、解决什么问题
 
-<!-- 459 documents -->
+<!-- 462 documents -->

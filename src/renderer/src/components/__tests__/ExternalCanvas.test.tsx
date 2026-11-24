@@ -1,12 +1,14 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { ExternalDevice } from '@shared/types'
-import type { ScreenViewRef } from '../../hooks/useDeviceScreen'
+import type { ScreenViewRef, ScreenViewStatus } from '../../hooks/useDeviceScreen'
 import ExternalCanvas from '../ExternalCanvas'
 import { MAIN_COPY } from '@shared/i18n'
 import { useDeviceStore } from '../../stores/deviceStore'
 
 const copy = MAIN_COPY['zh-CN']
+let protectedContent = false
+let screenStatus: ScreenViewStatus = 'ready'
 
 // ExternalCanvas 组件级测试（review P3-5）：通用外框在场、工具条无电源钮、
 // 拖装「仍要安装」链路。投屏/输入 hook 走替身（与 DeviceCanvas 测试同模式）。
@@ -15,9 +17,10 @@ vi.mock('../../hooks/useDeviceInput', () => ({ useDeviceInput: vi.fn() }))
 vi.mock('../../hooks/useDeviceScreen', () => ({
   useDeviceScreen: () => ({
     canvasRef: { current: null },
-    status: 'ready',
+    status: screenStatus,
     format: { width: 1080, height: 2400 },
     error: null,
+    protectedContent,
     screenRef: { current: {} as ScreenViewRef },
     onGenerationChange: () => () => {},
     retry: () => {},
@@ -47,6 +50,8 @@ const install =
 const resolveDropPaths = vi.fn<(files: File[]) => string[]>()
 
 beforeEach(() => {
+  protectedContent = false
+  screenStatus = 'ready'
   vi.clearAllMocks()
   useDeviceStore.setState({ network: {} })
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
@@ -120,6 +125,27 @@ const stageOf = (container: HTMLElement): HTMLElement => {
   if (!stage) throw new Error('stage 未渲染')
   return stage
 }
+
+it('announces phone-only operation while the ready screen reports protection', () => {
+  const view = render(<ExternalCanvas device={realDevice} />)
+  expect(screen.queryByText(copy.screenPrivacyTitle)).toBeNull()
+
+  protectedContent = true
+  view.rerender(<ExternalCanvas device={realDevice} />)
+  expect(screen.getByText(copy.screenPrivacyTitle).closest('[role="status"]')).toBeTruthy()
+  expect(screen.getByText(copy.screenPrivacyHint)).toBeTruthy()
+  expect(screen.getByRole('button', { name: copy.back })).toHaveProperty('disabled', false)
+
+  protectedContent = false
+  view.rerender(<ExternalCanvas device={realDevice} />)
+  expect(screen.queryByText(copy.screenPrivacyTitle)).toBeNull()
+
+  protectedContent = true
+  screenStatus = 'error'
+  view.rerender(<ExternalCanvas device={realDevice} />)
+  expect(screen.queryByText(copy.screenPrivacyTitle)).toBeNull()
+  expect(screen.getByRole('button', { name: copy.retryConnect })).toBeTruthy()
+})
 
 it('通用外框在场（含听筒与指示条），无前摄开孔', () => {
   const { container } = render(<ExternalCanvas device={realDevice} />)

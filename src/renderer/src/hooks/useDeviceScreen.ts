@@ -43,6 +43,7 @@ export function useDeviceScreen(device: ScreenTarget | null): {
   status: ScreenViewStatus
   format: ScreenFormat | null
   error: string | null
+  protectedContent: boolean
   /** generation 变化（旋转）时由 input hook 监听释放手势 */
   onGenerationChange: (listener: () => void) => () => void
   screenRef: React.MutableRefObject<ScreenViewRef>
@@ -56,7 +57,8 @@ export function useDeviceScreen(device: ScreenTarget | null): {
     status: ScreenViewStatus
     format: ScreenFormat | null
     error: string | null
-  }>({ target: '', status: 'idle', format: null, error: null })
+    protectedContent: boolean
+  }>({ target: '', status: 'idle', format: null, error: null, protectedContent: false })
 
   const viewTokenRef = useRef(crypto.randomUUID())
   const paintsRef = useRef(0)
@@ -67,6 +69,7 @@ export function useDeviceScreen(device: ScreenTarget | null): {
   const ackCountRef = useRef(0)
   const cancelAckRef = useRef<(() => void) | null>(null)
   const generationRef = useRef(0)
+  const protectionRevisionRef = useRef(0)
   const generationListenersRef = useRef(new Set<() => void>())
   const screenRef = useRef<ScreenViewRef>({ envelope: null, width: 0, height: 0 })
   const deviceRef = useRef(device)
@@ -217,6 +220,7 @@ export function useDeviceScreen(device: ScreenTarget | null): {
       if (message.deviceId !== deviceRef.current?.id) return
       if (message.viewToken !== '' && message.viewToken !== viewToken) return
       if (message.status !== 'ready') cancelPendingAck()
+      protectionRevisionRef.current += 1
       // 本视图的活动归属（streamId/generation 随重建与旋转更新，输入守卫依赖它）
       if (message.viewToken === viewToken && screenRef.current.envelope) {
         screenRef.current.envelope.streamId = message.streamId
@@ -237,7 +241,11 @@ export function useDeviceScreen(device: ScreenTarget | null): {
         target: key,
         status: message.status === 'ready' ? 'ready' : message.status,
         format: message.format ?? (prev.target === key ? prev.format : null),
-        error: message.error ?? (prev.target === key ? prev.error : null)
+        error: message.error ?? (prev.target === key ? prev.error : null),
+        protectedContent:
+          message.viewToken === viewToken &&
+          message.status === 'ready' &&
+          message.protectedContent === true
       }))
     }
 
@@ -259,8 +267,10 @@ export function useDeviceScreen(device: ScreenTarget | null): {
   useEffect(() => {
     const viewToken = viewTokenRef.current
     cancelAckRef.current?.()
+    let cancelled = false
     if (device?.status === 'running') {
       const key = targetKeyOf(device.id, device.runId)
+      const protectionRevision = protectionRevisionRef.current
       screenRef.current.envelope = {
         deviceId: device.id,
         runId: device.runId ?? '',
@@ -271,7 +281,7 @@ export function useDeviceScreen(device: ScreenTarget | null): {
       void window.api.screen
         .activate(device.id, viewToken)
         .then((state) => {
-          if (!state) return
+          if (cancelled || !state) return
           screenRef.current.envelope = {
             deviceId: state.deviceId,
             runId: state.runId,
@@ -287,20 +297,30 @@ export function useDeviceScreen(device: ScreenTarget | null): {
             target: key,
             status: state.status === 'ready' ? 'ready' : state.status,
             format: state.format ?? (prev.target === key ? prev.format : null),
-            error: null
+            error: null,
+            // A ready state push can overtake the activation reply.
+            protectedContent:
+              protectionRevisionRef.current === protectionRevision
+                ? state.protectedContent === true
+                : prev.target === key && prev.protectedContent
           }))
         })
-        .catch(() =>
+        .catch(() => {
+          if (cancelled) return
           setConn((prev) => ({
             target: key,
             status: 'error',
             format: prev.target === key ? prev.format : null,
-            error: null
+            error: null,
+            protectedContent: false
           }))
-        )
+        })
     } else {
       screenRef.current.envelope = null
       void window.api.screen.activate(null, viewToken).catch(() => undefined)
+    }
+    return () => {
+      cancelled = true
     }
   }, [device?.id, device?.status, device?.runId])
 
@@ -310,11 +330,12 @@ export function useDeviceScreen(device: ScreenTarget | null): {
   const status: ScreenViewStatus = target === null ? 'idle' : live ? conn.status : 'connecting'
   const format = live ? conn.format : null
   const error = live ? conn.error : null
+  const protectedContent = live && status === 'ready' && conn.protectedContent
 
   const retry = useCallback((): void => {
     const current = deviceRef.current
     if (!current || current.status !== 'running') return
-    setConn((prev) => ({ ...prev, status: 'connecting', error: null }))
+    setConn((prev) => ({ ...prev, status: 'connecting', error: null, protectedContent: false }))
     // runId 取 envelope 里的会话代次（review 二轮 P2-A）：真机适配器不带 runId，
     // 而状态消息持续把 envelope.runId 更新为当前会话代次——错误态可点时必有值；
     // AVD 路径 envelope.runId 与 device.runId 一致
@@ -328,5 +349,15 @@ export function useDeviceScreen(device: ScreenTarget | null): {
     })
   }, [])
 
-  return { canvasRef, status, format, error, onGenerationChange, screenRef, retry, paintsRef }
+  return {
+    canvasRef,
+    status,
+    format,
+    error,
+    protectedContent,
+    onGenerationChange,
+    screenRef,
+    retry,
+    paintsRef
+  }
 }

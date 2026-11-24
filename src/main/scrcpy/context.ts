@@ -2,6 +2,7 @@ import { join } from 'node:path'
 import { app } from 'electron'
 import { IPC_CHANNELS } from '@shared/ipc-channels'
 import { createSessionClipboardSync } from './clipboardBridge'
+import { createScreenProtectionMonitor } from './screenProtection'
 import { SCRCPY_SERVER_VERSION } from './transport'
 import type { ManagerContext, ScrcpyManagerDeps, StreamSession } from './types'
 
@@ -18,6 +19,7 @@ export const createManagerContext = (deps: ScrcpyManagerDeps): ManagerContext =>
     sessions: new Map<string, StreamSession>(),
     active: null,
     clipboardSync: createSessionClipboardSync(() => ctx),
+    refreshScreenProtection: createScreenProtectionMonitor(() => ctx),
     serverPathFor: () => scrcpyServerPath(),
     mainWindowWebContents: () => {
       const window = deps.getMainWindow()
@@ -33,9 +35,13 @@ export const createManagerContext = (deps: ScrcpyManagerDeps): ManagerContext =>
       viewToken: ctx.viewTokenOf(session),
       status: session.state,
       format: session.state === 'ready' ? session.format : undefined,
-      error: session.error
+      error: session.error,
+      ...(session.state === 'ready' && session.protectedContent && ctx.viewTokenOf(session)
+        ? { protectedContent: true }
+        : {})
     }),
     sendState: (session) => {
+      ctx.refreshScreenProtection()
       ctx.mainWindowWebContents()?.send(IPC_CHANNELS.screenState, ctx.buildState(session))
     }
   }

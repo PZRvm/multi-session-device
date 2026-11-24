@@ -239,7 +239,12 @@ export function registerIpcHandlers({ trackDevices = true } = {}): { updateBusy(
     onSession: (event) => {
       if (event.kind === 'connected') {
         void scrcpy
-          .ensureSession({ id: event.device.id, runId: event.runId, serial: event.device.serial })
+          .ensureSession({
+            id: event.device.id,
+            runId: event.runId,
+            serial: event.device.serial,
+            external: true
+          })
           .catch((error) => {
             // 桥路径的会话失败静默（track 下一帧会重发）；但退出恢复（P3-B）等
             // 用户可感路径需要留痕，否则「留下后投屏没回来」无法归因

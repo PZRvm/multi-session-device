@@ -69,6 +69,41 @@ afterEach(() => {
   delete (window as { api?: unknown }).api
 })
 
+it('accepts protection only for the active view and clears it on the next normal state', () => {
+  const { result } = renderHook(() => useDeviceScreen({ id: 'S', status: 'running' }))
+  emitState({ deviceId: 'S', viewToken: 'old-view', protectedContent: true })
+  emitState({ deviceId: 'S', viewToken: '', protectedContent: true })
+  expect(result.current.protectedContent).toBe(false)
+
+  emitState({ deviceId: 'S', protectedContent: true })
+  expect(result.current.protectedContent).toBe(true)
+  emitState({ deviceId: 'S' })
+  expect(result.current.protectedContent).toBe(false)
+})
+
+it('keeps an active privacy update that arrives before the activation reply', async () => {
+  let reply!: (state: ScreenStateMessage | null) => void
+  vi.mocked(window.api.screen.activate).mockImplementationOnce((_id, token) => {
+    activateToken = token
+    return new Promise((resolve) => {
+      reply = resolve
+    })
+  })
+  const { result } = renderHook(() => useDeviceScreen({ id: 'S', status: 'running' }))
+  emitState({ deviceId: 'S', protectedContent: true })
+  await act(async () =>
+    reply({
+      deviceId: 'S',
+      runId: 'ext:S:1',
+      streamId: 's1',
+      generation: 0,
+      viewToken: activateToken!,
+      status: 'ready'
+    })
+  )
+  expect(result.current.protectedContent).toBe(true)
+})
+
 it('真实投屏/输入 hook 联动：重建清理已排队 Move，设备释放与新手势使用新代次', () => {
   const container = document.createElement('div')
   const proxy = document.createElement('input')

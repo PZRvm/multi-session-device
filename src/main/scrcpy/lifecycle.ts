@@ -10,6 +10,7 @@ export const cleanupSession = async (
   // 幂等清理：撤销活动归属 → abort 循环 → 关 writer/socket → 结束 server → 删 forward
   endRecordingSource(session)
   session.abort.abort()
+  ctx.refreshScreenProtection()
   if (ctx.active?.deviceId === session.deviceId) ctx.clipboardSync.rebind(null)
   session.clipboardQueue?.dispose()
   session.clipboardQueue = null

@@ -501,6 +501,8 @@ export interface ScreenStateMessage extends ScreenEnvelope {
   status: ScreenStatus
   format?: ScreenFormat
   error?: string
+  /** Active physical device reports a visible protected window. Omission clears the notice. */
+  protectedContent?: true
 }
 
 export type ScreenPacketType = 'configuration' | 'data'
