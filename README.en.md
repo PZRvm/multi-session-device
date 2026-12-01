@@ -26,6 +26,12 @@ Test multiple accounts, reproduce issues across Android versions, connect a phys
 
 Each emulator has its own Android Virtual Device (AVD). Prepare an SDK, select a system image, and create devices from the app, or reuse an existing Android Studio SDK.
 
+## Walkthrough
+
+Create and start a Pixel 8 emulator with an installed system image, then control Android from the desktop window.
+
+![Walkthrough of creating and controlling a Pixel 8 emulator](.github/assets/operation-demo.gif)
+
 ## Features
 
 | Capability                       | What you can do                                                                                                                        |
@@ -41,7 +47,7 @@ Each emulator has its own Android Virtual Device (AVD). Prepare an SDK, select a
 
 ## Platforms and project status
 
-The project is under active development, with a current focus on source builds and local validation.
+Installers are available for macOS on Apple Silicon and Windows on x64.
 
 | Host platform                   | Current scope                                                                                                                             |
 | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
@@ -55,12 +61,21 @@ The project is under active development, with a current focus on source builds a
 
 ## Getting started
 
+### Download an installer
+
+Get the installer for your platform from [GitHub Releases](https://github.com/PZRvm/multi-session-device/releases/latest).
+
+- **macOS · Apple Silicon** — Open the `-mac-arm64.dmg` and drag the app to Applications.
+- **Windows · x64** — Run the `-windows-x64-setup.exe` installer.
+
+Set up the Android SDK and system images as needed on first use.
+
 ### Run from source
 
 Install **Node.js 22** and **npm**, then run these commands from the repository root:
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
@@ -91,7 +106,7 @@ npm test
 npm run build
 ```
 
-Package on the corresponding host platform:
+electron-vite builds the main process, preload scripts, and renderer into `out/`. Electron Builder packages that output into installers in `dist/`. Use the command for your host platform.
 
 ```bash
 # macOS
@@ -101,7 +116,9 @@ npm run build:mac
 npm run build:win
 ```
 
-Build output goes to `out/`; packaged artifacts go to `dist/`. macOS notarization is currently disabled. A local build is not a signed, notarized production release. Dependency mirror settings are in [`.npmrc`](.npmrc).
+Local macOS packages use ad-hoc signing with Apple notarization disabled. Dependency mirror settings are in [`.npmrc`](.npmrc).
+
+GitHub Actions builds, verifies, and publishes new versions after a same-repository `dev → main` pull request is merged. With stable updates enabled, macOS uses Sparkle and Windows uses electron-updater and NSIS. See the [release workflow](book/guidelines/git-workflow.md#installer-publication).
 
 ### Project structure
 
