@@ -23,11 +23,13 @@ import { msg } from '../locale'
 const WORK_AREA_MARGIN = 80
 /** 窗高在画布显示区之外的工具栏/产出钮预留行（迁自来源原值） */
 const TOOLBAR_ALLOWANCE = 56
-/** 度量下限：极小图（裁剪产物再编辑）仍保可用工具条 */
-const MIN_WINDOW_WIDTH = 720
+/** 度量下限。宽度取工具条单行所需的最坏值（2026-12-02 真实 renderer 实测，见
+ *  editorWrapper.ts 头注）：en-US 文字工具 595px + 下载反馈 266px + 三灯留位 80px
+ *  + 间距与内边距 14px = 955px；极小图（裁剪产物再编辑）仍保可用工具条 */
+const MIN_WINDOW_WIDTH = 960
 const MIN_WINDOW_HEIGHT = 280
-/** 空缓存开窗（无图可依）缺省度量 */
-const DEFAULT_WINDOW_WIDTH = 800
+/** 空缓存开窗（无图可依）缺省度量：宽度不低于下限 */
+const DEFAULT_WINDOW_WIDTH = MIN_WINDOW_WIDTH
 const DEFAULT_WINDOW_HEIGHT = 520
 /** 就绪超时（settings/logcat 同款口径） */
 const READY_TIMEOUT_MS = 15_000
@@ -154,7 +156,7 @@ export function openScreenshotEditorWindow(
       backgroundColor: themeWindowBackground(),
       title: msg('screenshotEditorWindowTitle'),
       icon: appIcon,
-      // 初始按 48px 工具栏居中，换行后由 renderer 上报高度更新原生三灯。
+      // 初始按 48px 工具栏居中；高度变化由 renderer 上报后更新原生三灯。
       ...(process.platform === 'darwin'
         ? { titleBarStyle: 'hiddenInset' as const, trafficLightPosition: { x: 14, y: 16 } }
         : {}),

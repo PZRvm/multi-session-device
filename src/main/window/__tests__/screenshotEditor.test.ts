@@ -86,7 +86,7 @@ afterEach(() => {
 })
 
 describe('截图编辑窗边界（截图会话单例）', () => {
-  it('macOS 三灯随本窗工具栏换行和恢复单行居中，忽略异常高度及子 frame', async () => {
+  it('macOS 三灯随本窗上报的工具栏高度居中，忽略异常高度及子 frame', async () => {
     vi.spyOn(process, 'platform', 'get').mockReturnValue('darwin')
     const pending = module!.openScreenshotEditorWindow('d1', 'd1')
     const window = windows[0]
@@ -238,15 +238,16 @@ describe('截图编辑窗边界（截图会话单例）', () => {
   })
 
   it('尺寸自适应：按主屏工作区只缩不放，度量与 query 携显示值（迁源算法）', async () => {
-    // 工作区 1000×1000 → 可用 840×784；图 1680×1568 → scale = 0.5（二进制精确）
+    // 工作区 1000×1000 → 可用 840×784；图 1680×1568 → scale = 0.5（二进制精确）。
+    // 显示宽 840 低于工具条单行下限，宽度夹到 960；高度仍按图幅
     const pending = module!.openScreenshotEditorWindow('d1', 'd1', {
       imageWidth: 1680,
       imageHeight: 1568
     })
     expect(mocks.construct.mock.calls[0][0]).toMatchObject({
-      width: 840,
+      width: 960,
       height: 840,
-      minWidth: 720,
+      minWidth: 960,
       minHeight: 280
     })
     expect(windows[0].loadURL).toHaveBeenCalledWith(
@@ -260,9 +261,9 @@ describe('截图编辑窗边界（截图会话单例）', () => {
       imageHeight: 150
     })
     expect(mocks.construct.mock.calls[1][0]).toMatchObject({
-      width: 720,
+      width: 960,
       height: 280,
-      minWidth: 720
+      minWidth: 960
     })
     expect(windows[1].loadURL).toHaveBeenCalledWith(
       'http://localhost:1234/screenshot-editor.html?scale=1&imgWidth=200&imgHeight=150'
@@ -272,9 +273,9 @@ describe('截图编辑窗边界（截图会话单例）', () => {
     // 空缓存开窗：默认度量，不携尺寸 query
     const empty = module!.openScreenshotEditorWindow('d3', 'd3')
     expect(mocks.construct.mock.calls[2][0]).toMatchObject({
-      width: 800,
+      width: 960,
       height: 520,
-      minWidth: 720
+      minWidth: 960
     })
     expect(windows[2].loadURL).toHaveBeenCalledWith('http://localhost:1234/screenshot-editor.html')
     windows[2].emit('ready-to-show')
