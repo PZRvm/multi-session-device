@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { applyCropFrame, normRect, type Annotation, type EditorView } from '../editorConstants'
+import {
+  ZOOM_MAX,
+  ZOOM_MIN,
+  applyCropFrame,
+  nextZoom,
+  normRect,
+  type Annotation,
+  type EditorView
+} from '../editorConstants'
 
 const fullView = (width: number, height: number): EditorView => ({
   originX: 0,
@@ -160,5 +168,27 @@ describe('normRect', () => {
   it('任意方向拖拽归一化为正矩形', () => {
     expect(normRect(30, 40, 10, 20)).toEqual({ x: 10, y: 20, width: 20, height: 20 })
     expect(normRect(10, 20, 30, 40)).toEqual({ x: 10, y: 20, width: 20, height: 20 })
+  })
+})
+
+describe('nextZoom 滚轮缩放', () => {
+  it('上滚放大 ×1.1，下滚缩小 ×0.9', () => {
+    expect(nextZoom(1, -100)).toBeCloseTo(1.1, 12)
+    expect(nextZoom(1, 100)).toBeCloseTo(0.9, 12)
+    expect(nextZoom(2, -3)).toBeCloseTo(2.2, 12)
+  })
+
+  it('夹在 0.25–4：到边后不再变化，一步跨过边界的值也被夹住', () => {
+    expect(ZOOM_MIN).toBe(0.25)
+    expect(ZOOM_MAX).toBe(4)
+    expect(nextZoom(ZOOM_MAX, -100)).toBe(ZOOM_MAX)
+    expect(nextZoom(ZOOM_MIN, 100)).toBe(ZOOM_MIN)
+    expect(nextZoom(3.8, -100)).toBe(ZOOM_MAX)
+    expect(nextZoom(0.27, 100)).toBe(ZOOM_MIN)
+  })
+
+  it('deltaY 为 0（横向滚动）不缩放', () => {
+    expect(nextZoom(2, 0)).toBe(2)
+    expect(nextZoom(2, -0)).toBe(2)
   })
 })

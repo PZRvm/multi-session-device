@@ -272,13 +272,14 @@ export const EditorShell = styled.div`
   }
 
   /* 中部画布区：居中 + checker 底（图像边界可辨；hover-veil 两次 45° 铺贴出隐
-     格），窗比画布小时滚动承接 */
+     格），窗比画布小时滚动承接。safe center：画布放得下时居中；放大后溢出时贴
+     起点——普通 center 会让起点侧的溢出滚不到 */
   & .chrome-capture-editor-canvas {
     flex: 1;
     min-height: 0;
     display: flex;
-    align-items: center;
-    justify-content: center;
+    align-items: safe center;
+    justify-content: safe center;
     overflow: auto;
     background-color: var(--chrome-toolbar);
     background-image:

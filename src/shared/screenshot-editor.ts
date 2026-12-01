@@ -4,8 +4,8 @@
 
 /**
  * getEditImage 返回（主进程 → 编辑窗）：dataUrl 为该编辑会话 PNG 的 data URL，
- * width/height 为原图像像素尺寸（编辑窗显示缩放与导出 pixelRatio 换算的基准——
- * 显示层缩放不缩放标注语义，标注统一存图像坐标）
+ * width/height 为原图像像素尺寸（编辑窗显示缩放与导出尺寸的基准——显示层缩放
+ * 不缩放标注语义，标注统一存图像坐标）
  */
 export interface CaptureEditImagePayload {
   captureId: string
