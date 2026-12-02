@@ -26,6 +26,12 @@
 
 每台模拟器拥有独立的 Android Virtual Device（AVD）。你可以在应用内准备 SDK、选择系统镜像并创建设备，也可以使用已有的 Android Studio SDK。
 
+## 操作演示
+
+用已安装的系统镜像创建并启动 Pixel 8，然后在桌面窗口内操作 Android。
+
+![创建、启动并操作 Pixel 8 模拟器的演示](.github/assets/operation-demo.zh-CN.gif)
+
 ## 功能
 
 | 能力           | 可以做什么                                                                 |
@@ -41,7 +47,7 @@
 
 ## 平台与当前状态
 
-项目仍在持续开发，当前以源码构建和本地验证为主。
+当前发行版提供 macOS Apple Silicon 与 Windows x64 安装包。
 
 | 宿主平台                  | 当前范围                                                                         |
 | ------------------------- | -------------------------------------------------------------------------------- |
@@ -55,12 +61,21 @@
 
 ## 开始使用
 
+### 下载安装包
+
+从 [GitHub Releases](https://github.com/PZRvm/multi-session-device/releases/latest) 下载对应的安装包。
+
+- **macOS · Apple Silicon**。打开 `-mac-arm64.dmg`，把应用拖到「应用程序」。
+- **Windows · x64**。运行 `-windows-x64-setup.exe`。
+
+Android SDK 和系统镜像在首次使用时按需准备。
+
 ### 从源码运行
 
 准备 **Node.js 22** 和 **npm**，在仓库根目录执行：
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
@@ -91,7 +106,7 @@ npm test
 npm run build
 ```
 
-打包请在对应宿主平台执行：
+electron-vite 构建主进程、预加载桥和渲染进程，输出到 `out/`。Electron Builder 读取这些产物，输出安装包到 `dist/`。请使用对应平台的命令。
 
 ```bash
 # macOS
@@ -101,7 +116,9 @@ npm run build:mac
 npm run build:win
 ```
 
-构建输出位于 `out/`，打包产物位于 `dist/`。macOS 当前配置未启用公证；本地构建不等同于已签名、公证的正式发行版。依赖镜像配置见 [`.npmrc`](.npmrc)。
+本地 macOS 打包使用 ad-hoc 签名，未启用 Apple 公证。依赖镜像配置见 [`.npmrc`](.npmrc)。
+
+GitHub Actions 在同仓库的 `dev → main` PR 合并后构建、校验并发布新版本。启用稳定更新时，macOS 使用 Sparkle，Windows 使用 electron-updater 和 NSIS。详见[发布流程](book/guidelines/git-workflow.md#installer-publication)。
 
 ### 项目结构
 
