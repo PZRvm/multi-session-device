@@ -3,8 +3,8 @@
 // ——底图层（listening 关闭，指针事件穿透到 Stage 本体）+ 标注层（六工具产物，
 // 画后可拖动）+ 裁剪遮罩层（选区外四块半透明黑 + 选区虚线框，导出前隐藏）。
 // 坐标体系与档位常量见 editorConstants.ts 模块头注：标注统一存图像坐标，Stage
-// 整体乘显示缩放系数 scale，指针坐标 ÷scale 入图像坐标，导出 pixelRatio=1/scale
-// 还原原始像素。
+// 整体乘显示缩放系数 scale，指针坐标 ÷scale 入图像坐标；导出时 Stage 临时归 1 倍、
+// 按视口整数尺寸出图，还原原始像素（见 exportPng）。
 //
 // 交互判别（Konva 命中天然支持）：按下落在既有标注上＝交给 Konva 原生拖动
 // （dragend 把位移写回标注数据，受控状态）；按下落在空白（target === Stage，底图
@@ -92,7 +92,7 @@ export interface AnnotationStageProps {
   image: HTMLImageElement
   /** 当前视口（裁剪后收窄；底图 crop 与 Stage 度量由此派生） */
   view: EditorView
-  /** 显示缩放系数（建窗 query 注入，只缩不放） */
+  /** 显示缩放系数（开窗适配比例 × 滚轮缩放倍率；显示层统一乘它，标注仍存图像坐标） */
   scale: number
   tool: EditorToolId
   /** 马赛克模式（反馈轮一：rect=选区框选 / brush=画笔涂抹），仅 tool==='mosaic' 消费 */
@@ -570,18 +570,26 @@ const AnnotationStage = forwardRef<AnnotationStageHandle, AnnotationStageProps>(
           const cropLayer = cropLayerRef.current
           const wasVisible = cropLayer ? cropLayer.isVisible() : false
           if (cropLayer) cropLayer.visible(false)
-          const dataUrl = stage.toDataURL({
-            x: 0,
-            y: 0,
-            width: stage.width(),
-            height: stage.height(),
-            pixelRatio: 1 / scale
-          })
-          if (cropLayer) {
-            cropLayer.visible(wasVisible)
-            if (wasVisible) cropLayer.batchDraw()
+          // 按图像像素 1:1 导出：Stage 临时归 1 倍、导出画布取视口图像尺寸、pixelRatio 1
+          // ——尺寸全程是整数。不能用「显示宽 × 1/scale」：Konva 取 floor(逻辑宽 ×
+          // pixelRatio)，开窗比例或缩放档不是二进制小数时乘积落到 N−ε，成品少 1px
+          // （1080×2400 截图在 1280×775 工作区会导出成 1079×2400）
+          stage.scale({ x: 1, y: 1 })
+          try {
+            return stage.toDataURL({
+              x: 0,
+              y: 0,
+              width: view.width,
+              height: view.height,
+              pixelRatio: 1
+            })
+          } finally {
+            stage.scale({ x: scale, y: scale })
+            if (cropLayer) {
+              cropLayer.visible(wasVisible)
+              if (wasVisible) cropLayer.batchDraw()
+            }
           }
-          return dataUrl
         },
         cropUndo,
         cropRedo,
@@ -591,7 +599,7 @@ const AnnotationStage = forwardRef<AnnotationStageHandle, AnnotationStageProps>(
       // 状态，缺了会冻结首渲染闭包（裁剪撤销/退出失效）。exhaustive-deps 看不穿函数
       // 闭包误报「不必要」——豁免并留此说明
       // eslint-disable-next-line react-hooks/exhaustive-deps
-      [scale, cropHistory, cropDraft]
+      [scale, view, cropHistory, cropDraft]
     )
 
     function renderArrowShape(a: ArrowAnnotation): React.JSX.Element {
