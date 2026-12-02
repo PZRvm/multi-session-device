@@ -749,7 +749,7 @@ const Wrapper = styled.div`
       display: block;
     }
 
-    .real-head .recovery-actions span {
+    .real-head .recovery-actions button > span {
       display: none;
     }
   }
@@ -764,7 +764,7 @@ const Wrapper = styled.div`
       display: block;
     }
 
-    .real-head:lang(en) .recovery-actions span {
+    .real-head:lang(en) .recovery-actions button > span {
       display: none;
     }
   }

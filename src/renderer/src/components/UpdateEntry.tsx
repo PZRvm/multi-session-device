@@ -54,16 +54,17 @@ const AboutRow = styled.div`
   border-top: 1px solid var(--board-hairline);
   padding-top: 12px;
 
-  & h2 {
-    margin: 0;
+  & .update-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
   }
 
+  & h2,
   & .description {
     margin: 0;
-  }
-
-  & .description:not(:empty) {
-    margin-top: 4px;
+    line-height: 1.25;
   }
 `
 
@@ -187,7 +188,7 @@ export default function UpdateEntry({
 
   return (
     <AboutRow title={preview ? copy.errors.development : undefined}>
-      <div>
+      <div className="update-copy">
         <h2>{copy.title}</h2>
         <p className="description" role="status">
           {status}

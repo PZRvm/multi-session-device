@@ -103,6 +103,12 @@ export const PopoverIconButton = ({
   }, [tip])
 
   const accessibleName = ariaLabel ?? label
+  const bubbleLeft = tip
+    ? Math.min(
+        Math.max(tip.centerX, halfWidth + EDGE_MARGIN_PX),
+        window.innerWidth - halfWidth - EDGE_MARGIN_PX
+      )
+    : 0
 
   return (
     <span
@@ -142,13 +148,8 @@ export const PopoverIconButton = ({
               id={bubbleId}
               role="tooltip"
               $below={tip.below}
-              style={{
-                left: Math.min(
-                  Math.max(tip.centerX, halfWidth + EDGE_MARGIN_PX),
-                  window.innerWidth - halfWidth - EDGE_MARGIN_PX
-                ),
-                top: tip.anchorY
-              }}
+              $arrowLeft={tip.centerX - bubbleLeft + halfWidth}
+              style={{ left: bubbleLeft, top: tip.anchorY }}
             >
               <span className="tip-label">{label}</span>
               {detail ? <span className="tip-detail">{detail}</span> : null}
@@ -160,7 +161,7 @@ export const PopoverIconButton = ({
   )
 }
 
-const Bubble = styled.span<{ $below: boolean }>`
+const Bubble = styled.span<{ $below: boolean; $arrowLeft: number }>`
   position: fixed;
   transform: translateX(-50%);
   z-index: 1000;
@@ -168,7 +169,8 @@ const Bubble = styled.span<{ $below: boolean }>`
   flex-direction: column;
   align-items: center;
   gap: 2px;
-  max-width: 240px;
+  width: max-content;
+  max-width: min(240px, calc(100vw - ${2 * EDGE_MARGIN_PX}px));
   padding: 5px 10px;
   border-radius: 6px;
   background: var(--board-ink);
@@ -183,7 +185,7 @@ const Bubble = styled.span<{ $below: boolean }>`
   &::before {
     content: '';
     position: absolute;
-    left: 50%;
+    left: ${({ $arrowLeft }) => $arrowLeft}px;
     transform: translateX(-50%);
     width: 0;
     height: 0;

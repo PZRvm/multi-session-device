@@ -6,6 +6,7 @@ import type { WirelessConnectOutcome } from '@shared/types'
 import { WIRELESS_RECOVERY_COPY } from '@shared/wirelessRecovery'
 import { toApiResult } from '../api'
 import { useCopy } from '../hooks/useCopy'
+import { PopoverIconButton } from './PopoverIconButton'
 
 type Props = {
   outcome: Extract<WirelessConnectOutcome, { ok: false }>
@@ -69,39 +70,48 @@ const WirelessRecoveryFeedback = ({
   return (
     <Wrapper $inDeviceHeader={inDeviceHeader} aria-busy={inDeviceHeader ? undefined : busy}>
       <div className="recovery-actions" aria-busy={inDeviceHeader ? busy : undefined}>
-        <button
-          type="button"
+        <PopoverIconButton
+          className="recovery-button"
+          label={copy.retry}
+          detail={copy.retryTooltip}
           disabled={busy}
           onClick={onRetry}
-          aria-label={inDeviceHeader ? copy.retry : undefined}
-          title={inDeviceHeader ? copy.retry : undefined}
-        >
-          {inDeviceHeader && <RotateCw size={12} aria-hidden="true" />}
-          {inDeviceHeader ? <span>{copy.retry}</span> : copy.retry}
-        </button>
+          icon={
+            <>
+              {inDeviceHeader && <RotateCw size={12} aria-hidden="true" />}
+              <span>{copy.retry}</span>
+            </>
+          }
+        />
         {outcome.repairable ? (
-          <button
-            type="button"
+          <PopoverIconButton
+            className="recovery-button"
+            label={copy.repair}
+            detail={copy.repairTooltip}
             disabled={busy || state.blocked.length > 0}
             onClick={() => void repair()}
-            aria-label={inDeviceHeader ? copy.repair : undefined}
-            title={inDeviceHeader ? copy.repair : undefined}
-          >
-            {inDeviceHeader && <Wrench size={12} aria-hidden="true" />}
-            {inDeviceHeader ? <span>{copy.repair}</span> : copy.repair}
-          </button>
+            icon={
+              <>
+                {inDeviceHeader && <Wrench size={12} aria-hidden="true" />}
+                <span>{copy.repair}</span>
+              </>
+            }
+          />
         ) : null}
         {outcome.attemptId ? (
-          <button
-            type="button"
+          <PopoverIconButton
+            className="recovery-button"
+            label={copy.copy}
+            detail={copy.copyTooltip}
             disabled={busy}
             onClick={() => void copyDiagnostics()}
-            aria-label={inDeviceHeader ? copy.copy : undefined}
-            title={inDeviceHeader ? copy.copy : undefined}
-          >
-            {inDeviceHeader && <ClipboardCopy size={12} aria-hidden="true" />}
-            {inDeviceHeader ? <span>{copy.copy}</span> : copy.copy}
-          </button>
+            icon={
+              <>
+                {inDeviceHeader && <ClipboardCopy size={12} aria-hidden="true" />}
+                <span>{copy.copy}</span>
+              </>
+            }
+          />
         ) : null}
       </div>
       {busy || message || state.blocked.length ? (
@@ -121,7 +131,10 @@ const Wrapper = styled.div<{ $inDeviceHeader: boolean }>`
     flex-wrap: wrap;
     gap: 6px;
   }
-  button {
+  .recovery-actions > .popover-icon-wrap {
+    display: inline-flex;
+  }
+  .recovery-button {
     font: inherit;
     font-size: 11px;
     color: var(--board-ink);
@@ -131,14 +144,14 @@ const Wrapper = styled.div<{ $inDeviceHeader: boolean }>`
     padding: 3px 6px;
     cursor: pointer;
   }
-  button:hover:not(:disabled) {
+  .recovery-button:hover:not(:disabled) {
     background: var(--board-bg-raised);
   }
-  button:disabled {
+  .recovery-button:disabled {
     opacity: 0.5;
     cursor: default;
   }
-  button:focus-visible {
+  .recovery-button:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
