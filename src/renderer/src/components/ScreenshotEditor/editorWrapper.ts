@@ -17,10 +17,6 @@ import styled from 'styled-components'
  * 色，本项目入口无 data-role 链）；.chrome-capture-editor-glyph-circle 段不迁
  * （源是 antd 图集无 Circle 的兜底字形，本项目 lucide 有 Circle 图标——图标
  * 单源回正，差异记录见 plan T4 diff 清单）。
- *
- * 布局反馈修复（2026-11-03）：编辑窗最小宽度 720px，topbar 的左右区保持
- * 同一行并垂直居中。toolbar 吸收剩余宽度，长标签或成功反馈占位时仅按组
- * 换行；toolgroup/sect 与文字钮不压缩，避免图标互压与文字折断。
  */
 export const EditorShell = styled.div`
   --chrome-toolbar: var(--board-bg-raised);
@@ -52,8 +48,7 @@ export const EditorShell = styled.div`
     color: var(--chrome-error);
   }
 
-  /* 左侧工具区占剩余宽度，右侧产出钮固定在同一行；左侧分组换行后两区仍
-     按整组垂直居中，右侧不会单独落到下一行。 */
+  /* 顶栏单行：左侧工具区占剩余宽度，右侧产出钮靠右，两区垂直居中 */
   & .chrome-capture-editor-topbar {
     flex: none;
     display: flex;
@@ -66,21 +61,21 @@ export const EditorShell = styled.div`
     border-bottom: 1px solid var(--chrome-line);
   }
 
-  /* 各行工具组在左侧可用区域内水平居中；长标签或反馈占位时按组换行。 */
+  /* 页面放大时左侧工具组可横向滚动，右侧复制和下载按钮留在可视区。 */
   & .chrome-capture-editor-toolbar {
-    flex: 1;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: 2px;
-    row-gap: 4px;
+    flex: 1 1 auto;
     min-width: 0;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: safe center;
+    gap: 2px;
+    overflow-x: auto;
+    scrollbar-width: thin;
   }
 
-  /* 窄窗反馈修复：换行的原子单位——七工具钮（toolgroup）与各设置组连前置
-     分隔线（sect，结构见 EditorToolbar）各自 flex:none 成段。换行只发生在
-     段与段之间，组内钮不被拆散、分隔线不悬空在行尾 */
+  /* 七工具钮（toolgroup）与各设置组连前置分隔线（sect，结构见 EditorToolbar）：
+     各自 flex:none，组内钮不被压缩 */
   & .chrome-capture-editor-toolgroup,
   & .chrome-capture-editor-sect {
     display: flex;
@@ -233,24 +228,33 @@ export const EditorShell = styled.div`
     color: var(--chrome-ink);
   }
 
-  /* 右端产出钮组 + inline 成功反馈短文案（2.5s 淡出，不弹浮层不自动关窗） */
   & .chrome-capture-editor-actions {
     flex: none;
-    margin-left: auto;
     display: flex;
     align-items: center;
     gap: 2px;
   }
 
+  /* 反馈浮在画布右上角，保留工具栏与画布的布局，也让出错误条。 */
+  & .chrome-capture-editor-feedback {
+    position: relative;
+    flex: none;
+    z-index: 7;
+    pointer-events: none;
+  }
+
   & .chrome-capture-editor-flash {
-    margin-right: 6px;
+    position: absolute;
+    top: 6px;
+    right: 8px;
+    max-width: 200px;
+    padding: 4px 8px;
+    border: 1px solid var(--chrome-line);
+    border-radius: 4px;
+    background: var(--chrome-toolbar);
     font-size: 12px;
     color: var(--chrome-ink-dim);
     white-space: nowrap;
-    /* 窄窗反馈修复：下载文件名可达两百余像素——窄窗下限宽 + 省略号，不把工具条
-       挤成三行、不与产出钮互压 */
-    min-width: 0;
-    max-width: 200px;
     overflow: hidden;
     text-overflow: ellipsis;
     transition: opacity 0.45s ease;
@@ -272,13 +276,14 @@ export const EditorShell = styled.div`
   }
 
   /* 中部画布区：居中 + checker 底（图像边界可辨；hover-veil 两次 45° 铺贴出隐
-     格），窗比画布小时滚动承接 */
+     格），窗比画布小时滚动承接。safe center：画布放得下时居中；放大后溢出时贴
+     起点——普通 center 会让起点侧的溢出滚不到 */
   & .chrome-capture-editor-canvas {
     flex: 1;
     min-height: 0;
     display: flex;
-    align-items: center;
-    justify-content: center;
+    align-items: safe center;
+    justify-content: safe center;
     overflow: auto;
     background-color: var(--chrome-toolbar);
     background-image:
@@ -422,8 +427,7 @@ export const EditorShell = styled.div`
     background: transparent;
     padding: 0 8px;
     height: 24px;
-    /* 窄窗反馈修复：flex:none + nowrap——被压缩时中文不再按字折行破版
-       （「画笔涂抹/选区框选」挤成两行），空间不足交给整组换行 */
+    /* flex:none + nowrap：中文不按字折行破版（「画笔涂抹/选区框选」挤成两行） */
     flex: none;
     white-space: nowrap;
     border-radius: 4px;

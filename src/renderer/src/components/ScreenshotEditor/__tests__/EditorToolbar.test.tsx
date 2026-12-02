@@ -31,7 +31,7 @@ describe('EditorToolbar', () => {
     const onToolChange = vi.fn()
     const { container } = render(<EditorToolbar {...props({ onToolChange })} />)
     const bar = container.querySelector('.chrome-capture-editor-toolbar') as HTMLElement
-    // 工具钮成组收在 toolgroup（窄窗反馈修复：整组为换行原子单位，见下例）
+    // 工具钮成组收在 toolgroup（分组结构见下例）
     const toolButtons = Array.from(
       (bar.querySelector('.chrome-capture-editor-toolgroup') as HTMLElement).querySelectorAll(
         'button'
@@ -53,10 +53,10 @@ describe('EditorToolbar', () => {
     expect(onToolChange).toHaveBeenCalledWith('ellipse')
   })
 
-  it('窄窗换行不打散组：条内直接子级只有 toolgroup 与各 sect，每段分隔线领段', () => {
+  it('条内直接子级只有 toolgroup 与各 sect，每段分隔线领段', () => {
     const { container } = render(<EditorToolbar {...props({ tool: 'mosaic' })} />)
     const bar = container.querySelector('.chrome-capture-editor-toolbar') as HTMLElement
-    // 直接子级全部是段容器——换行只发生在段间，组内钮/分隔线不被拆散悬空
+    // 直接子级全部是段容器——组内钮与分隔线成组，不被拆散
     const children = Array.from(bar.children)
     expect(children.length).toBeGreaterThan(0)
     for (const child of children) {

@@ -4,10 +4,11 @@
 // 纯函数。
 //
 // 坐标体系（与契约 CaptureEditImagePayload 头注同源）：**全部标注与几何量一律存
-// 原图像像素坐标**（图像空间），显示层由 Stage 统一乘显示缩放系数 scale（建窗
-// query 注入，只缩不放）；指针坐标 ÷scale 入图像坐标，导出 pixelRatio=1/scale
-// 还原原始像素——显示缩放只作用显示层，不缩放标注语义。裁剪确认 = 视口原点
-// 平移纯函数 applyCropFrame：底图 crop 改为选区、既有标注坐标平移 −选区原点保留。
+// 原图像像素坐标**（图像空间），显示层由 Stage 统一乘显示缩放系数 scale（开窗
+// 适配比例 × 滚轮缩放倍率，见 ZOOM_*），指针坐标 ÷scale 入图像坐标；导出按视口
+// 整数尺寸出图、还原原始像素（见 AnnotationStage exportPng）——显示缩放只作用
+// 显示层，不缩放标注语义。裁剪确认 = 视口原点平移纯函数 applyCropFrame：底图
+// crop 改为选区、既有标注坐标平移 −选区原点保留。
 //
 // 坑点注记：马赛克块径为 Pixelate 滤镜 pixelSize（图像像素空间），马赛克节点必须
 // cache({ pixelRatio: 1 })（konva issue #1591 维护者官方修复：规避 DPR 缩放屏上
@@ -59,6 +60,23 @@ export const BRUSH_SAMPLE_DISPLAY_PX = 2
 
 /** 撤销栈上限（快照为浅拷贝数组，超限丢最旧——防长编辑无界膨胀） */
 export const HISTORY_LIMIT = 50
+
+/** 滚轮缩放倍率的下限与上限（相对开窗显示比例；交互迁自 multi-session-browser
+ *  截图插件版编辑器的 wheelZoom） */
+export const ZOOM_MIN = 0.25
+export const ZOOM_MAX = 4
+
+/** 滚轮一格的缩放系数：上滚放大、下滚缩小 */
+export const ZOOM_IN_FACTOR = 1.1
+export const ZOOM_OUT_FACTOR = 0.9
+
+/** 滚轮一步后的缩放倍率（纯函数）：deltaY < 0 放大、> 0 缩小，夹在 [ZOOM_MIN,
+ *  ZOOM_MAX]；deltaY 为 0（横向滚动）原样返回 */
+export function nextZoom(current: number, deltaY: number): number {
+  if (deltaY === 0) return current
+  const factor = deltaY < 0 ? ZOOM_IN_FACTOR : ZOOM_OUT_FACTOR
+  return Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, current * factor))
+}
 
 // ===== 标注数据模型（当前视口图像坐标；见模块头注坐标体系） =====
 
