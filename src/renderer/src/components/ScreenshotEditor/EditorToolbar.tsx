@@ -9,9 +9,7 @@
 // 钮走 CSS 圆形字形兜底；本项目图标单源 lucide-react 有 Circle——七工具全走图集，
 // .chrome-capture-editor-glyph-circle 字形段不迁（editorWrapper 头注同记）。
 //
-// 布局（2026-12-02）：编辑窗下限 960px；七工具钮收进 toolgroup、设置组连前置分隔线
-// 收进 sect，各自 flex:none。工具条不换行，图标与文字不压缩；空间不足时由右侧
-// 成功反馈文本先出省略号（editorWrapper.ts）。
+// 七工具钮收进 toolgroup，设置组连前置分隔线收进 sect。各组在同一行保留内容宽度。
 
 import { ArrowUp, Circle, Grid2x2, Pencil, Redo, Scissors, Square, Type, Undo } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'

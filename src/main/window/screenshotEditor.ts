@@ -23,13 +23,7 @@ import { msg } from '../locale'
 const WORK_AREA_MARGIN = 80
 /** 窗高在画布显示区之外的工具栏/产出钮预留行（迁自来源原值） */
 const TOOLBAR_ALLOWANCE = 56
-/** 度量下限。宽度取工具条单行所需的最坏值（2026-12-02 真实 renderer 实测，见
- *  editorWrapper.ts 头注）：en-US 文字工具 595px + 下载反馈 266px + 三灯留位 80px
- *  + 间距与内边距 14px = 955px；极小图（裁剪产物再编辑）仍保可用工具条 */
-const MIN_WINDOW_WIDTH = 960
 const MIN_WINDOW_HEIGHT = 280
-/** 空缓存开窗（无图可依）缺省度量：宽度不低于下限 */
-const DEFAULT_WINDOW_WIDTH = MIN_WINDOW_WIDTH
 const DEFAULT_WINDOW_HEIGHT = 520
 /** 就绪超时（settings/logcat 同款口径） */
 const READY_TIMEOUT_MS = 15_000
@@ -122,8 +116,12 @@ export function openScreenshotEditorWindow(
   }
 
   try {
+    const hiddenTitlebar = process.platform === 'darwin'
+    // 英文文字工具最宽，连同复制、下载、间距和内边距实测约 675px。
+    // macOS 左侧比普通窗口多留 72px 给原生三灯。
+    const minWidth = hiddenTitlebar ? 750 : 680
     // 尺寸自适应（头注算法）：query 只携显示值，权限与数据不走 renderer 自报
-    let width = DEFAULT_WINDOW_WIDTH
+    let width = minWidth
     let height = DEFAULT_WINDOW_HEIGHT
     const query: Record<string, string> = {}
     if (
@@ -136,7 +134,7 @@ export function openScreenshotEditorWindow(
       const availWidth = Math.max(1, work.width - WORK_AREA_MARGIN * 2)
       const availHeight = Math.max(1, work.height - WORK_AREA_MARGIN * 2 - TOOLBAR_ALLOWANCE)
       const scale = Math.min(1, availWidth / options.imageWidth, availHeight / options.imageHeight)
-      width = Math.max(MIN_WINDOW_WIDTH, Math.round(options.imageWidth * scale))
+      width = Math.max(minWidth, Math.round(options.imageWidth * scale))
       height = Math.max(
         MIN_WINDOW_HEIGHT,
         Math.round(options.imageHeight * scale) + TOOLBAR_ALLOWANCE
@@ -149,7 +147,7 @@ export function openScreenshotEditorWindow(
     const window = new BrowserWindow({
       width,
       height,
-      minWidth: MIN_WINDOW_WIDTH,
+      minWidth,
       minHeight: MIN_WINDOW_HEIGHT,
       useContentSize: true,
       show: false,
@@ -157,7 +155,7 @@ export function openScreenshotEditorWindow(
       title: msg('screenshotEditorWindowTitle'),
       icon: appIcon,
       // 初始按 48px 工具栏居中；高度变化由 renderer 上报后更新原生三灯。
-      ...(process.platform === 'darwin'
+      ...(hiddenTitlebar
         ? { titleBarStyle: 'hiddenInset' as const, trafficLightPosition: { x: 14, y: 16 } }
         : {}),
       resizable: true,
@@ -165,7 +163,7 @@ export function openScreenshotEditorWindow(
       webPreferences: { preload: join(__dirname, '../preload/index.js'), sandbox: true }
     })
     session.window = window
-    if (process.platform === 'darwin') {
+    if (hiddenTitlebar) {
       // 通道只属于这个编辑窗；不允许子 frame 或其他窗口调整它的按钮。
       window.webContents.ipc.on(
         IPC_CHANNELS.screenshotEditorToolbarHeight,

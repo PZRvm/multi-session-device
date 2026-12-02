@@ -58,7 +58,7 @@ function storeCopy(): ScreenshotEditorCopy {
  *  ——平台在一次窗生命周期内不变 */
 const HIDDEN_TITLEBAR_CHROME = window.api?.platform === 'darwin'
 
-/** inline 成功反馈的显隐节律（ms）：2.1s 起淡出、2.6s 移除 */
+/** 成功反馈的显隐节律（ms）：2.1s 起淡出、2.6s 移除 */
 const FLASH_FADE_AT = 2100
 const FLASH_CLEAR_AT = 2600
 
@@ -388,14 +388,6 @@ function EditorWindow(): React.JSX.Element {
           onRedo={handleRedo}
         />
         <div className="chrome-capture-editor-actions">
-          {flash && (
-            <span
-              className={`chrome-capture-editor-flash${flash.fading ? ' is-fading' : ''}`}
-              role="status"
-            >
-              {flash.text}
-            </span>
-          )}
           <button
             type="button"
             className="chrome-capture-editor-iconbtn"
@@ -421,6 +413,16 @@ function EditorWindow(): React.JSX.Element {
       {exportError && (
         <div className="chrome-capture-editor-errorbar" role="alert">
           {exportError}
+        </div>
+      )}
+      {flash && (
+        <div className="chrome-capture-editor-feedback">
+          <span
+            className={`chrome-capture-editor-flash${flash.fading ? ' is-fading' : ''}`}
+            role="status"
+          >
+            {flash.text}
+          </span>
         </div>
       )}
       <main ref={canvasHostRef} className="chrome-capture-editor-canvas">

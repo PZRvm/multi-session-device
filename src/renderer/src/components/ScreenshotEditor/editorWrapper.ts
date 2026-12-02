@@ -17,11 +17,6 @@ import styled from 'styled-components'
  * 色，本项目入口无 data-role 链）；.chrome-capture-editor-glyph-circle 段不迁
  * （源是 antd 图集无 Circle 的兜底字形，本项目 lucide 有 Circle 图标——图标
  * 单源回正，差异记录见 plan T4 diff 清单）。
- *
- * 布局（2026-12-02 调整）：编辑窗最小宽度 960px，topbar 只有一行。toolbar 占满
- * 剩余宽度且不换行（flex: 1 0 auto + nowrap）；右侧产出区在空间不足时收缩，
- * 成功反馈文本先出省略号，按钮不压缩、不被挤出。960px 取自真实 renderer 实测：
- * en-US 文字工具 595px + 下载反馈 266px + 三灯留位 80px + 间距与内边距 14px。
  */
 export const EditorShell = styled.div`
   --chrome-toolbar: var(--board-bg-raised);
@@ -66,8 +61,7 @@ export const EditorShell = styled.div`
     border-bottom: 1px solid var(--chrome-line);
   }
 
-  /* 各行工具组在左侧可用区域内水平居中。不换行：flex-shrink 为 0，宽度不低于
-     内容宽；空间不足时由右侧产出区收缩（见 .chrome-capture-editor-actions） */
+  /* 工具组在左侧可用区域内水平居中，保留单行内容宽度。 */
   & .chrome-capture-editor-toolbar {
     flex: 1 0 auto;
     display: flex;
@@ -231,26 +225,33 @@ export const EditorShell = styled.div`
     color: var(--chrome-ink);
   }
 
-  /* 右端产出钮组 + inline 成功反馈短文案（2.5s 淡出，不弹浮层不自动关窗）。
-     工具条不换行后这里是唯一的收缩段：窗口比工具条 + 反馈文本窄时，本区先
-     缩短，flash 出省略号，产出钮保持原宽 */
   & .chrome-capture-editor-actions {
-    flex: 0 1 auto;
-    min-width: 0;
-    margin-left: auto;
+    flex: none;
     display: flex;
     align-items: center;
     gap: 2px;
   }
 
+  /* 反馈浮在画布右上角，保留工具栏与画布的布局，也让出错误条。 */
+  & .chrome-capture-editor-feedback {
+    position: relative;
+    flex: none;
+    z-index: 7;
+    pointer-events: none;
+  }
+
   & .chrome-capture-editor-flash {
-    margin-right: 6px;
+    position: absolute;
+    top: 6px;
+    right: 8px;
+    max-width: 200px;
+    padding: 4px 8px;
+    border: 1px solid var(--chrome-line);
+    border-radius: 4px;
+    background: var(--chrome-toolbar);
     font-size: 12px;
     color: var(--chrome-ink-dim);
     white-space: nowrap;
-    /* 下载文件名可达两百余像素：上限 200px + 省略号；产出区收缩时随之缩短 */
-    min-width: 0;
-    max-width: 200px;
     overflow: hidden;
     text-overflow: ellipsis;
     transition: opacity 0.45s ease;
