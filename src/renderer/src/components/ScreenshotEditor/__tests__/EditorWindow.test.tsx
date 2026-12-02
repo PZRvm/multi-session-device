@@ -309,3 +309,114 @@ describe('EditorWindow 产出链', () => {
     })
   })
 })
+
+describe('EditorWindow 滚轮缩放', () => {
+  /** 画布区派发滚轮事件，返回事件供断言 defaultPrevented */
+  const wheel = (deltaY: number, init: WheelEventInit = {}): WheelEvent => {
+    const main = document.querySelector('.chrome-capture-editor-canvas') as HTMLElement
+    const event = new WheelEvent('wheel', { deltaY, bubbles: true, cancelable: true, ...init })
+    act(() => {
+      main.dispatchEvent(event)
+    })
+    return event
+  }
+  const stageScale = (): number | undefined =>
+    (stageMock.lastProps as { scale: number } | null)?.scale
+  const load = async (): Promise<void> => {
+    getEditImage.mockResolvedValue(payload())
+    render(<EditorWindow />)
+    await flush()
+  }
+  /** 重复缩放 n 格并排干渲染 */
+  const wheelTimes = async (deltaY: number, init: WheelEventInit, n: number): Promise<void> => {
+    for (let i = 0; i < n; i++) wheel(deltaY, init)
+    await flush()
+  }
+
+  afterEach(() => {
+    window.history.replaceState(null, '', location.pathname)
+  })
+
+  it('Ctrl/⌘+滚轮按格缩放并阻止默认滚动；普通滚轮不缩放、不拦截', async () => {
+    await load()
+    expect(stageScale()).toBe(1)
+    expect(wheel(-100, { ctrlKey: true }).defaultPrevented).toBe(true)
+    await flush()
+    expect(stageScale()).toBeCloseTo(1.1, 12)
+    expect(wheel(-100, { metaKey: true }).defaultPrevented).toBe(true)
+    await flush()
+    expect(stageScale()).toBeCloseTo(1.21, 12)
+    expect(wheel(100, { ctrlKey: true }).defaultPrevented).toBe(true)
+    await flush()
+    expect(stageScale()).toBeCloseTo(1.1 * 1.1 * 0.9, 12)
+    const plain = wheel(-100)
+    await flush()
+    expect(plain.defaultPrevented).toBe(false)
+    expect(stageScale()).toBeCloseTo(1.1 * 1.1 * 0.9, 12)
+  })
+
+  it('夹在开窗比例的 0.25–4 倍', async () => {
+    await load()
+    await wheelTimes(-100, { metaKey: true }, 20)
+    expect(stageScale()).toBe(4)
+    await wheelTimes(-100, { metaKey: true }, 5)
+    expect(stageScale()).toBe(4)
+    await wheelTimes(100, { metaKey: true }, 40)
+    expect(stageScale()).toBe(0.25)
+    await wheelTimes(100, { metaKey: true }, 5)
+    expect(stageScale()).toBe(0.25)
+  })
+
+  it('缩放叠在建窗 query 的显示比例上', async () => {
+    window.history.replaceState(null, '', '?scale=0.5&imgWidth=800&imgHeight=600')
+    await load()
+    expect(stageScale()).toBe(0.5)
+    await wheelTimes(-100, { ctrlKey: true }, 1)
+    expect(stageScale()).toBeCloseTo(0.55, 12)
+  })
+
+  it('deltaY 为 0 的滚轮不缩放', async () => {
+    await load()
+    await wheelTimes(-100, { ctrlKey: true }, 1)
+    const before = stageScale()
+    await wheelTimes(0, { ctrlKey: true }, 3)
+    expect(stageScale()).toBe(before)
+  })
+
+  it('只在画布区生效：工具条上的 ⌘+滚轮不缩放', async () => {
+    await load()
+    const toolbar = document.querySelector('.chrome-capture-editor-toolbar') as HTMLElement
+    act(() => {
+      toolbar.dispatchEvent(
+        new WheelEvent('wheel', { deltaY: -100, metaKey: true, bubbles: true, cancelable: true })
+      )
+    })
+    await flush()
+    expect(stageScale()).toBe(1)
+  })
+
+  it('产出成功续编后缩放保持，不随 Stage 重挂重置', async () => {
+    getEditImage
+      .mockResolvedValueOnce(payload()) // 挂载取图
+      .mockResolvedValueOnce(payload({ captureId: 'cap-2' })) // 复制后续编
+    editCopy.mockResolvedValue(undefined)
+    render(<EditorWindow />)
+    await flush()
+    await wheelTimes(-100, { metaKey: true }, 2)
+    const zoomed = stageScale()
+    expect(zoomed).toBeCloseTo(1.21, 12)
+    fireEvent.click(button(copy.copy))
+    await flush()
+    expect(screen.getByRole('status').textContent).toBe(copy.copied)
+    expect(stageScale()).toBe(zoomed)
+  })
+
+  it('缩放不进撤销栈', async () => {
+    await load()
+    await wheelTimes(-100, { metaKey: true }, 3)
+    expect(button(copy.undo).disabled).toBe(true)
+    fireEvent.keyDown(window, { key: 'z', ctrlKey: true })
+    await flush()
+    expect(stageScale()).toBeCloseTo(1.1 ** 3, 12)
+  })
+})

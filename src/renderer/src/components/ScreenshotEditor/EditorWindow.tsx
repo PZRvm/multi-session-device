@@ -10,8 +10,8 @@
 //
 // 撤销/重做：标注数组 + 视口的快照栈（裁剪确认也入栈），HISTORY_LIMIT 截长。
 //
-// 产出链：stage.toDataURL({ 当前视口×scale, pixelRatio: 1/scale }) 还原原图像像素
-// （马赛克滤镜在节点缓存画布中随导出合成；导出前隐藏裁剪浮层）→ editCopy /
+// 产出链：stage.toDataURL({ 视口图像尺寸, pixelRatio: 1 }，导出时 Stage 临时归 1 倍)
+// 还原图像像素（马赛克滤镜在节点缓存画布中随导出合成；导出前隐藏裁剪浮层）→ editCopy /
 // editDownload（captureId 对账）。成功后窗内 inline 结果反馈（头部位短文案 2.1s
 // 起淡出、2.6s 移除，不弹浮层**不自动关窗**——用户裁决）；失败显示在窗内错误条、
 // 留在编辑态（会话已失效 → 主进程报「截图已过期」如实呈现，不伪造成功）。
@@ -38,6 +38,7 @@ import {
   COLOR_PALETTE,
   HISTORY_LIMIT,
   applyCropFrame,
+  nextZoom,
   type Annotation,
   type AnnotationColor,
   type EditorSnapshot,
@@ -57,7 +58,7 @@ function storeCopy(): ScreenshotEditorCopy {
  *  ——平台在一次窗生命周期内不变 */
 const HIDDEN_TITLEBAR_CHROME = window.api?.platform === 'darwin'
 
-/** inline 成功反馈的显隐节律（ms）：2.1s 起淡出、2.6s 移除 */
+/** 成功反馈的显隐节律（ms）：2.1s 起淡出、2.6s 移除 */
 const FLASH_FADE_AT = 2100
 const FLASH_CLEAR_AT = 2600
 
@@ -113,10 +114,13 @@ function EditorWindow(): React.JSX.Element {
 
   // 建窗 query 的显示缩放系数（主进程按图幅与工作区现算，只缩不放）；缺省/非法
   // 回退 1（空槽默认度量开窗的兜底，画布可能溢出可视区由滚动容器承接）
-  const scale = useMemo(() => {
+  const baseScale = useMemo(() => {
     const raw = Number.parseFloat(new URLSearchParams(window.location.search).get('scale') ?? '')
     return Number.isFinite(raw) && raw > 0 ? Math.min(raw, 1) : 1
   }, [])
+  /** 滚轮缩放倍率（相对 baseScale，0.25–4）；会话期状态，产出续编后保留 */
+  const [zoom, setZoom] = useState(1)
+  const canvasHostRef = useRef<HTMLElement | null>(null)
 
   const [image, setImage] = useState<HTMLImageElement | null>(null)
   const [captureId, setCaptureId] = useState<string | null>(null)
@@ -172,6 +176,24 @@ function EditorWindow(): React.JSX.Element {
       for (const id of flashTimers.current) window.clearTimeout(id)
     }
   }, [])
+
+  // ===== 滚轮缩放（交互迁自 multi-session-browser captureEditor/EditorWindow）=====
+  // Ctrl/⌘+滚轮在画布区缩放（触控板捏合同样派发 ctrlKey 滚轮），普通滚轮照常滚动。
+  // 改 Stage 比例而不是 CSS 放大位图：图像、标注、命中与 DOM 文本/裁剪控件按同一
+  // 比例重绘。监听挂画布区（取图后才挂载，故依赖 image），非 passive 才能阻止滚动
+  useEffect(() => {
+    const host = canvasHostRef.current
+    if (!host) return
+    function onWheel(event: WheelEvent): void {
+      if (!(event.ctrlKey || event.metaKey)) return
+      event.preventDefault()
+      setZoom((current) => nextZoom(current, event.deltaY))
+    }
+    host.addEventListener('wheel', onWheel, { passive: false })
+    return () => host.removeEventListener('wheel', onWheel)
+  }, [image])
+
+  const scale = baseScale * zoom
 
   const view = history?.present.view ?? null
   const annotations: Annotation[] = history?.present.annotations ?? []
@@ -366,14 +388,6 @@ function EditorWindow(): React.JSX.Element {
           onRedo={handleRedo}
         />
         <div className="chrome-capture-editor-actions">
-          {flash && (
-            <span
-              className={`chrome-capture-editor-flash${flash.fading ? ' is-fading' : ''}`}
-              role="status"
-            >
-              {flash.text}
-            </span>
-          )}
           <button
             type="button"
             className="chrome-capture-editor-iconbtn"
@@ -401,7 +415,17 @@ function EditorWindow(): React.JSX.Element {
           {exportError}
         </div>
       )}
-      <main className="chrome-capture-editor-canvas">
+      {flash && (
+        <div className="chrome-capture-editor-feedback">
+          <span
+            className={`chrome-capture-editor-flash${flash.fading ? ' is-fading' : ''}`}
+            role="status"
+          >
+            {flash.text}
+          </span>
+        </div>
+      )}
+      <main ref={canvasHostRef} className="chrome-capture-editor-canvas">
         {/* key=captureId：产出成功续编后重挂清 Stage 内部草稿/选区/文本编辑态 */}
         <AnnotationStage
           key={captureId ?? 'boot'}
