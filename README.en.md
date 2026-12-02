@@ -30,7 +30,7 @@ Each emulator has its own Android Virtual Device (AVD). Prepare an SDK, select a
 
 Create and start a Pixel 8 emulator with an installed system image, then control Android from the desktop window.
 
-![Walkthrough of creating and controlling a Pixel 8 emulator](.github/assets/operation-demo.gif)
+![Walkthrough of creating, starting, and controlling a Pixel 8 emulator](.github/assets/operation-demo.en-US.gif)
 
 ## Features
 

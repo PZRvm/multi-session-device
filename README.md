@@ -30,7 +30,7 @@
 
 用已安装的系统镜像创建并启动 Pixel 8，然后在桌面窗口内操作 Android。
 
-![创建并操控 Pixel 8 模拟器的操作演示](.github/assets/operation-demo.gif)
+![创建、启动并操作 Pixel 8 模拟器的演示](.github/assets/operation-demo.zh-CN.gif)
 
 ## 功能
 

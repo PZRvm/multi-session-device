@@ -30,7 +30,7 @@
 
 使用已安裝的系統映像檔建立並啟動 Pixel 8，接著在桌面視窗內操作 Android。
 
-![建立並操作 Pixel 8 模擬器的示範](.github/assets/operation-demo.gif)
+![建立、啟動並操作 Pixel 8 模擬器的示範](.github/assets/operation-demo.zh-TW.gif)
 
 ## 功能
 
