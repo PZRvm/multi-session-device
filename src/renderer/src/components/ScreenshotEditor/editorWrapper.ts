@@ -61,14 +61,17 @@ export const EditorShell = styled.div`
     border-bottom: 1px solid var(--chrome-line);
   }
 
-  /* 工具组在左侧可用区域内水平居中，保留单行内容宽度。 */
+  /* 页面放大时左侧工具组可横向滚动，右侧复制和下载按钮留在可视区。 */
   & .chrome-capture-editor-toolbar {
-    flex: 1 0 auto;
+    flex: 1 1 auto;
+    min-width: 0;
     display: flex;
     flex-wrap: nowrap;
     align-items: center;
-    justify-content: center;
+    justify-content: safe center;
     gap: 2px;
+    overflow-x: auto;
+    scrollbar-width: thin;
   }
 
   /* 七工具钮（toolgroup）与各设置组连前置分隔线（sect，结构见 EditorToolbar）：

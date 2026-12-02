@@ -103,7 +103,7 @@ description: Master index of the book — the map of every document. Regenerate 
 
 ### notes/issue/
 
-**Open (51)**
+**Open (50)**
 
 - [2026-10-06-向导独立窗口-review.md](notes/issue/2026-10-06-向导独立窗口-review.md) — 向导独立窗口分支（5 提交）的 code review 发现——两处注释腐化、span 嵌 h3 不合法、dead CSS、非 darwin 标题双显与两条备查信息
 - [2026-10-04-messageport-bridge-no-delivery.md](notes/issue/2026-10/2026-10-04-messageport-bridge-no-delivery.md) — MessagePortMain 经 contextBridge 回传后 port 对象可达但不投递消息——视频包通道退回 webContents.send（每帧拷贝），产品化时可再评估
@@ -152,12 +152,11 @@ description: Master index of the book — the map of every document. Regenerate 
 - [2026-11-10-screen-runtime-followups.md](notes/issue/2026-11/2026-11-10-screen-runtime-followups.md) — 模拟器失效显示条目、真机重复 scrcpy 会话与安装版缺少投屏诊断日志仍需现场验证
 - [2026-11-10-wireless-robustness-hardware-validation.md](notes/issue/2026-11/2026-11-10-wireless-robustness-hardware-validation.md) — 无线健壮性三项修复的真机整链路验收待执行；dev 实例在 agent 派生环境启动挂起待查明
 - [2026-12-02-AppLogcat自动隐藏用例偶发失败.md](notes/issue/2026-12/2026-12-02-AppLogcat自动隐藏用例偶发失败.md) — App.logcat.test.tsx 的「dock 展开后窗口收窄到不足时自动隐藏，回宽恢复」在全仓并行跑时失败一次（当时另有 Electron 核验台占用 CPU），单文件跑与全仓复跑都通过
-- [2026-12-02-截图编辑窗页面放大裁掉导出按钮.md](notes/issue/2026-12/2026-12-02-截图编辑窗页面放大裁掉导出按钮.md) — macOS 截图编辑窗缩到 750 后，页面放大一档会裁掉复制和下载按钮
 - [2026-12-02-编辑器缩放无提示与回正.md](notes/issue/2026-12/2026-12-02-编辑器缩放无提示与回正.md) — 图片编辑器的滚轮缩放没有任何界面提示，放大再缩小也回不到恰好 100%（0.9 × 1.1 = 0.99）
 - [2026-12-02-编辑器触控板缩放粒度.md](notes/issue/2026-12/2026-12-02-编辑器触控板缩放粒度.md) — 图片编辑器的滚轮缩放对每个事件固定乘 ×1.1 或 ×0.9，不看位移大小；触控板捏合或 ⌘+触控板滚动的连续小位移事件一下就到上下限
 - [2026-12-02-编辑窗最小宽度边界.md](notes/issue/2026-12/2026-12-02-编辑窗最小宽度边界.md) — 图片编辑窗最小宽度 960px，在比它窄的工作区或分屏半屏里会比可用区宽；窗口被压到最小宽度以下时反馈文本先截断，再窄产出钮被挤出
 
-**Resolved (86)**
+**Resolved (87)**
 
 - [2026-10-10-styled-refactor-review.md](notes/issue/2026-10-10-styled-refactor-review.md) — styled 单 Wrapper 重排过程中发现的既有问题——发丝线隐式 DOM 契约、选中态状态点对比度、重复 CSS 与死钩子等（只记录，未修复）
 - [2026-10-01-book-infra-scripts-missing.md](notes/issue/2026-10/2026-10-01-book-infra-scripts-missing.md) — workflow/git-workflow 引用的 book:index、check-commit-message.mjs、.githooks、git-policy.yml 在本仓库均不存在，规则与基建脱节
@@ -245,6 +244,7 @@ description: Master index of the book — the map of every document. Regenerate 
 - [2026-11-05-wireless-recovery-code-review.md](notes/issue/2026-11/2026-11-05-wireless-recovery-code-review.md) — 无线修复复审的三项 P2 已按用户授权修复，截图门、日志失败壳与并发诊断均有失败回归转绿记录
 - [2026-11-09-post-delivery-review-round.md](notes/issue/2026-11/2026-11-09-post-delivery-review-round.md) — 休眠交付后六轮追加提交（GPU 默认/缺陷修复/Popover UI×4）的结构化代码评审：发现 7 项记录待办，无阻断性缺陷
 - [2026-11-23-app-update-code-review.md](notes/issue/2026-11/2026-11-23-app-update-code-review.md) — 应用内更新审查发现 Mac 退出折返后跳过取消，以及候选换版时下载进度卡住
+- [2026-12-02-截图编辑窗页面放大裁掉导出按钮.md](notes/issue/2026-12/2026-12-02-截图编辑窗页面放大裁掉导出按钮.md) — macOS 截图编辑窗缩到 750 后，页面放大一档会裁掉复制和下载按钮
 
 ### notes/learn/
 
