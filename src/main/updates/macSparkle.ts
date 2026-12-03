@@ -7,7 +7,7 @@ import { normalizeUpdateNotes, normalizeUpdateDate } from '../updateReleaseNotes
 type Failure = 'check' | 'download' | 'install' | 'signature' | 'installTimeout' | 'cancelled'
 interface NativeBridge {
   initialize(callback: (json: string) => void): void
-  command(action: 'check' | 'download' | 'install' | 'cancel', version?: string): void
+  command(action: 'check' | 'present' | 'download' | 'install' | 'cancel', version?: string): void
 }
 interface Pending {
   resolve(): void
@@ -25,8 +25,12 @@ export function createMacSparkle(deps: {
   installFailure(code: 'install' | 'signature' | 'installTimeout'): void
   cancelFailure(): void
   lateCancellation(): void
+  requestDownload?(): void
+  requestInstall?(): void
+  userCancelled?(): void
 }): UpdateEngine & {
   cancel(): Promise<void>
+  present(): boolean
   isActive(): boolean
   isCancelling(): boolean
   canQuitForInstall(): boolean
@@ -145,6 +149,22 @@ export function createMacSparkle(deps: {
       deps.downloaded(current)
       settle(download)
       download = undefined
+    } else if (
+      event.type === 'user-download' &&
+      phase === 'available' &&
+      current === candidate?.version
+    ) {
+      deps.requestDownload?.()
+    } else if (
+      event.type === 'user-install' &&
+      phase === 'ready' &&
+      current === candidate?.version
+    ) {
+      deps.requestInstall?.()
+    } else if (event.type === 'user-cancel' && current === candidate?.version) {
+      void cancel()
+        .then(() => deps.userCancelled?.())
+        .catch((error: unknown) => console.warn('取消 Sparkle 窗口操作失败:', error))
     } else if (event.type === 'cycle-finished') {
       phase = 'idle'
     } else if (event.type === 'error') {
@@ -205,6 +225,12 @@ export function createMacSparkle(deps: {
   }
   return {
     check: checkForUpdates,
+    present() {
+      if (!native || !candidate || !['available', 'downloading', 'ready'].includes(phase))
+        return false
+      native.command('present', candidate.version)
+      return true
+    },
     async download(expectedVersion) {
       if (phase !== 'available') await checkForUpdates()
       if (candidate?.version !== expectedVersion) return { candidate }

@@ -95,6 +95,9 @@ if (pkg) {
 if (files.some(([p]) => p.startsWith('book/') || p.startsWith('e2e/'))) {
   fail('asar 里混入了 book/ 或 e2e/——检查 electron-builder.yml 的 files 排除')
 }
+if (files.some(([p]) => p.startsWith('node_modules/electron-sparkle/'))) {
+  fail('asar 里混入了 node_modules/electron-sparkle/——应仅留在 devDependencies')
+}
 
 if (failed) process.exit(1)
 console.log(`[verify-asar] ✓ ${asarPath} 完整（${files.length} 个文件，主入口与仓库产物一致）`)

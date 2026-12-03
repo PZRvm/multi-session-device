@@ -1,8 +1,8 @@
 /* eslint-disable @typescript-eslint/no-require-imports, @typescript-eslint/explicit-function-return-type -- electron-builder 钩子 */
 const { execFileSync } = require('node:child_process')
-const { cpSync, copyFileSync, mkdirSync } = require('node:fs')
+const { copyFileSync, mkdirSync, rmSync } = require('node:fs')
 const { join } = require('node:path')
-const sign = require('./adhoc-sign-mac.cjs').default
+const { electronSparkle } = require('electron-sparkle/electron-builder')
 
 exports.default = async function prepareMacSparkle(context) {
   if (context.electronPlatformName !== 'darwin') return
@@ -15,22 +15,12 @@ exports.default = async function prepareMacSparkle(context) {
   if (test && !/^http:\/\/127\.0\.0\.1:[1-9]\d{0,4}$/.test(origin ?? ''))
     throw new Error('隔离测试源必须为指定端口的 loopback 地址')
 
-  const { buildSparkle, sdkRoot, sparklePin } = await import('./build-sparkle.mjs')
-  const bridge = buildSparkle('arm64')
+  const { buildSparkle, sparklePin } = await import('./build-sparkle.mjs')
   const contents = join(
     context.appOutDir,
     `${context.packager.appInfo.productFilename}.app`,
     'Contents'
   )
-  const resources = join(contents, 'Resources', 'sparkle')
-  mkdirSync(resources, { recursive: true })
-  cpSync(join(sdkRoot, 'Sparkle.framework'), join(contents, 'Frameworks/Sparkle.framework'), {
-    recursive: true,
-    verbatimSymlinks: true
-  })
-  copyFileSync(bridge, join(resources, 'bridge.node'))
-  copyFileSync(join(sdkRoot, 'LICENSE'), join(resources, 'LICENSE'))
-
   const info = join(contents, 'Info.plist')
   const set = (name, type, value) => {
     execFileSync('/usr/bin/plutil', ['-replace', name, `-${type}`, value, info])
@@ -44,9 +34,11 @@ exports.default = async function prepareMacSparkle(context) {
   for (const flag of [
     'SUEnableAutomaticChecks',
     'SUAutomaticallyUpdate',
-    'SUAllowsAutomaticUpdates'
+    'SUAllowsAutomaticUpdates',
+    'SUEnableJavaScript'
   ])
     set(flag, 'bool', 'false')
+  set('SUShowReleaseNotes', 'bool', 'true')
   if (test) {
     set('MSDSparkleTestBuild', 'bool', 'true')
     try {
@@ -66,6 +58,12 @@ exports.default = async function prepareMacSparkle(context) {
     }
     set('NSAppTransportSecurity.NSAllowsLocalNetworking', 'bool', 'true')
   }
-  await sign(context)
-  execFileSync('/usr/bin/codesign', ['--verify', '--deep', '--strict', join(contents, '..')])
+
+  const frameworks = join(contents, 'Frameworks')
+  await electronSparkle(context)
+  // 仅保留可等待宿主安装许可、可取消暂存更新的桥。
+  rmSync(join(frameworks, 'electron_sparkle.node'))
+  const resources = join(contents, 'Resources', 'sparkle')
+  mkdirSync(resources, { recursive: true })
+  copyFileSync(buildSparkle('arm64', frameworks), join(resources, 'bridge.node'))
 }

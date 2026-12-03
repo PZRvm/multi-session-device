@@ -133,10 +133,19 @@ jobs:
       - name: Package stable Mac and verify the app
         if: matrix.platform == 'mac-arm64' && vars.ENABLE_STABLE_APP_UPDATES == 'true'
         env:
+          CSC_FOR_PULL_REQUEST: 'true'
           SPARKLE_PUBLIC_ED_KEY: ${{ vars.SPARKLE_PUBLIC_ED_KEY }}
         run: |
           npx electron-builder --config scripts/electron-builder-release.cjs --mac --arm64 --publish never
+          app_path="dist/mac-arm64/多开模拟器.app"
+          codesign --verify --deep --strict "$app_path"
+          test -d "$app_path/Contents/Frameworks/Sparkle.framework"
+          test -f "$app_path/Contents/Resources/sparkle/bridge.node"
+          test -f "$app_path/Contents/Resources/ThirdPartyLicenses/Sparkle-LICENSE.txt"
+          test ! -e "$app_path/Contents/Frameworks/electron_sparkle.node"
+          lipo -archs "$app_path/Contents/Resources/sparkle/bridge.node" | grep -qx arm64
           node scripts/verify-packaged-asar.mjs
+          rm -f dist/latest-mac.yml dist/*-mac-*.blockmap
           version=$(node -p "require('./package.json').version")
           hdiutil verify "dist/multi-session-device-$version-mac-arm64.dmg"
       - name: Sign the Mac update archive and generate appcast

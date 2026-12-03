@@ -5,9 +5,13 @@ import { join, resolve } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { pathToFileURL } from 'node:url'
 import { createRequire } from 'node:module'
-import { prepareSparkleSdk, sdkRoot, sparklePin } from './build-sparkle.mjs'
-const AdmZip = createRequire(import.meta.url)('adm-zip')
-const { readVersionReleaseNotes } = createRequire(import.meta.url)('./release-notes.cjs')
+import { sparklePin } from './build-sparkle.mjs'
+const require = createRequire(import.meta.url)
+const AdmZip = require('adm-zip')
+const { readVersionReleaseNotes } = require('./release-notes.cjs')
+const sparklePackagePath = require.resolve('electron-sparkle/package.json')
+const sparklePackage = JSON.parse(readFileSync(sparklePackagePath, 'utf8'))
+const sparkleCli = resolve(sparklePackagePath, '..', sparklePackage.bin['electron-sparkle'])
 export const releaseBase = 'https://github.com/PZRvm/multi-session-device/releases/download'
 export function publicKey(value = process.env.SPARKLE_PUBLIC_ED_KEY) {
   if (typeof value !== 'string' || !/^[A-Za-z0-9+/]{43}=$/.test(value))
@@ -115,10 +119,19 @@ export function validateArchive(file, version, arch, base) {
   for (const flag of [
     'SUEnableAutomaticChecks',
     'SUAutomaticallyUpdate',
-    'SUAllowsAutomaticUpdates'
+    'SUAllowsAutomaticUpdates',
+    'SUEnableJavaScript'
   ]) {
     if (get(flag) !== 'false') throw new Error('归档含未授权的自动更新策略')
   }
+  if (get('SUShowReleaseNotes') !== 'true') throw new Error('归档未启用更新说明展示')
+  const contentsPrefix = infos[0].entryName.replace('Info.plist', '')
+  if (!zip.getEntry(`${contentsPrefix}Resources/sparkle/bridge.node`))
+    throw new Error('归档缺少 Sparkle 原生桥')
+  if (!zip.getEntry(`${contentsPrefix}Resources/ThirdPartyLicenses/Sparkle-LICENSE.txt`))
+    throw new Error('归档缺少 Sparkle 许可证')
+  if (zip.getEntry(`${contentsPrefix}Frameworks/electron_sparkle.node`))
+    throw new Error('归档包含冗余的 electron_sparkle.node')
   const executable = get('CFBundleExecutable')
   if (!executable || /[/\\]/.test(executable)) throw new Error('无效的主程序路径')
   const binaryEntry = zip.getEntry(infos[0].entryName.replace('Info.plist', `MacOS/${executable}`))
@@ -133,14 +146,13 @@ export function validateArchive(file, version, arch, base) {
 }
 export function generateAppcast(directory, name, version, arch, { base, notes } = {}) {
   validateSigningKeys()
-  prepareSparkleSdk()
   const n = names(name, version, arch, base)
   const file = join(directory, n.archive)
   validateArchive(file, version, arch, base)
   // 私钥只走 stdin；不读写 Keychain，不出现在参数、产物或日志中。
   const signature = execFileSync(
-    join(sdkRoot, 'bin/sign_update'),
-    ['--ed-key-file', '-', '-p', file],
+    process.execPath,
+    [sparkleCli, 'sign-update', '--ed-key-file', '-', '-p', file],
     {
       input: process.env.SPARKLE_PRIVATE_KEY + '\n',
       encoding: 'utf8',
