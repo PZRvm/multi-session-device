@@ -15,6 +15,7 @@ import {
   ESTABLISH_ATTEMPTS,
   ESTABLISH_RETRY_DELAY_MS,
   type ManagerContext,
+  type ScreenSessionTarget,
   type StreamSession
 } from './types'
 
@@ -98,6 +99,7 @@ export const runSession = async (ctx: ManagerContext, session: StreamSession): P
       }
     }
     session.state = 'closed'
+    if (session.protectedContent) ctx.sendState(session)
   } catch (error) {
     if (abort.signal.aborted) return
     session.state = 'error'
@@ -110,11 +112,7 @@ export const runSession = async (ctx: ManagerContext, session: StreamSession): P
 
 export const ensureSession = async (
   ctx: ManagerContext,
-  device: {
-    id: string
-    runId: string
-    serial: string
-  }
+  device: ScreenSessionTarget
 ): Promise<void> => {
   adbRecovery.assertOpen()
   const existing = ctx.sessions.get(device.id)
@@ -126,6 +124,8 @@ export const ensureSession = async (
     deviceId: device.id,
     runId: device.runId,
     serial: device.serial,
+    external: device.external === true,
+    protectedContent: false,
     streamId: randomUUID(),
     generation: 0,
     seq: 0,

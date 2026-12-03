@@ -32,11 +32,13 @@ export const registerIpc = (ctx: ManagerContext): void => {
       if (id === null) {
         ctx.active = null
         refreshClipboardBinding(ctx)
+        ctx.refreshScreenProtection()
         return null
       }
       const session = ctx.sessions.get(id)
       ctx.active = { deviceId: id, viewToken }
       refreshClipboardBinding(ctx)
+      ctx.refreshScreenProtection()
       // 无线熄屏治理（2026-11-10 调查）：打开视图即点亮屏幕——表面编码器熄屏零帧，
       // 不唤醒则画面冻结。仅无线 serial（含 `:`）；AVD/USB 不受影响。
       if (session && session.serial.includes(':')) {
@@ -66,7 +68,12 @@ export const registerIpc = (ctx: ManagerContext): void => {
     if (session.runId !== value['runId']) throw new Error(msg('retryGenerationStale'))
     // 重建保留当前绑定；清理期间发生的切换/退订仍由 activate 正常接管。
     await destroySession(ctx, value['id'], true)
-    await ensureSession(ctx, { id: value['id'], runId: value['runId'], serial: session.serial })
+    await ensureSession(ctx, {
+      id: value['id'],
+      runId: value['runId'],
+      serial: session.serial,
+      external: session.external || undefined
+    })
   })
 
   ipcMain.handle(IPC_CHANNELS.screenAck, (event, raw: unknown): void => {

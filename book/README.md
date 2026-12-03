@@ -73,6 +73,7 @@ description: Master index of the book — the map of every document. Regenerate 
 - [ADR-006-sync-official-bocode.md](docs/decisions/ADR-006-sync-official-bocode.md) — 使用官方英文 BoCode skills 并以 SHA 跟踪升级，项目路径、发布机制与中文历史记录保持独立
 - [ADR-007-emulator-hibernation-snapshot.md](docs/decisions/ADR-007-emulator-hibernation-snapshot.md) — 模拟器休眠采用官方命名快照 + 进程退出的适配边界，版本化清单落在 AVD 目录内，能力按平台独立门控
 - [ADR-008-app-update-engines.md](docs/decisions/ADR-008-app-update-engines.md) — 采用 Sparkle 与 NSIS 单独处理 Mac 和 Windows，主进程负责安装许可和设备状态保护
+- [ADR-009-electron-sparkle-standard-ui.md](docs/decisions/ADR-009-electron-sparkle-standard-ui.md) — 采用 electron-sparkle 提供 Sparkle 框架与签名 CLI，保留自持原生桥接入标准更新窗口并维持主进程安装门禁
 - [README.md](docs/decisions/README.md) — How to write an ADR here — sections, naming, numbering, and when a decision needs a record
 
 ### docs/poc/
@@ -103,7 +104,7 @@ description: Master index of the book — the map of every document. Regenerate 
 
 ### notes/issue/
 
-**Open (50)**
+**Open (51)**
 
 - [2026-10-06-向导独立窗口-review.md](notes/issue/2026-10-06-向导独立窗口-review.md) — 向导独立窗口分支（5 提交）的 code review 发现——两处注释腐化、span 嵌 h3 不合法、dead CSS、非 darwin 标题双显与两条备查信息
 - [2026-10-04-messageport-bridge-no-delivery.md](notes/issue/2026-10/2026-10-04-messageport-bridge-no-delivery.md) — MessagePortMain 经 contextBridge 回传后 port 对象可达但不投递消息——视频包通道退回 webContents.send（每帧拷贝），产品化时可再评估
@@ -152,6 +153,7 @@ description: Master index of the book — the map of every document. Regenerate 
 - [2026-11-10-screen-runtime-followups.md](notes/issue/2026-11/2026-11-10-screen-runtime-followups.md) — 模拟器失效显示条目、真机重复 scrcpy 会话与安装版缺少投屏诊断日志仍需现场验证
 - [2026-11-10-wireless-robustness-hardware-validation.md](notes/issue/2026-11/2026-11-10-wireless-robustness-hardware-validation.md) — 无线健壮性三项修复的真机整链路验收待执行；dev 实例在 agent 派生环境启动挂起待查明
 - [2026-12-02-AppLogcat自动隐藏用例偶发失败.md](notes/issue/2026-12/2026-12-02-AppLogcat自动隐藏用例偶发失败.md) — App.logcat.test.tsx 的「dock 展开后窗口收窄到不足时自动隐藏，回宽恢复」在全仓并行跑时失败一次（当时另有 Electron 核验台占用 CPU），单文件跑与全仓复跑都通过
+- [2026-12-02-wizard-window-title-not-localized.md](notes/issue/2026-12/2026-12-02-wizard-window-title-not-localized.md) — 向导窗口的原生标题被 wizard.html 写死的中文标题覆盖，English 和繁體中文界面下 Mission Control 与窗口菜单仍显示「新建设备」
 - [2026-12-02-编辑器缩放无提示与回正.md](notes/issue/2026-12/2026-12-02-编辑器缩放无提示与回正.md) — 图片编辑器的滚轮缩放没有任何界面提示，放大再缩小也回不到恰好 100%（0.9 × 1.1 = 0.99）
 - [2026-12-02-编辑器触控板缩放粒度.md](notes/issue/2026-12/2026-12-02-编辑器触控板缩放粒度.md) — 图片编辑器的滚轮缩放对每个事件固定乘 ×1.1 或 ×0.9，不看位移大小；触控板捏合或 ⌘+触控板滚动的连续小位移事件一下就到上下限
 - [2026-12-02-编辑窗最小宽度边界.md](notes/issue/2026-12/2026-12-02-编辑窗最小宽度边界.md) — 图片编辑窗最小宽度 960px，在比它窄的工作区或分屏半屏里会比可用区宽；窗口被压到最小宽度以下时反馈文本先截断，再窄产出钮被挤出
@@ -360,12 +362,14 @@ description: Master index of the book — the map of every document. Regenerate 
 - [2026-11-10-无线scrcpy熄屏停帧与建流泄漏谱系.md](notes/learn/2026-11/2026-11-10-无线scrcpy熄屏停帧与建流泄漏谱系.md) — 无线 scrcpy 三事实——熄屏(doze)时表面编码器零帧且 resetVideo 救不回、建流失败/中断会泄漏 server+forward（transport 未归还时不跑 teardown）、无线链路实测基线（5GHz/RTT 50ms/吞吐 31-35Mbps/冷启动 1-2s）
 - [2026-11-23-isolated-update-package.md](notes/learn/2026-11/2026-11-23-isolated-update-package.md) — 隔离应用升级测试需要拆分应用身份、数据和更新缓存，关闭真实设备跟踪并明确打包输入
 - [2026-11-23-release-draft-lookup.md](notes/learn/2026-11/2026-11-23-release-draft-lookup.md) — GitHub 待发布草稿须通过有写权限的分页 Releases 列表定位，再以合并 SHA 和产物摘要核对
+- [2026-11-24-secure-window-mirroring.md](notes/learn/2026-11/2026-11-24-secure-window-mirroring.md) — 真机密码页投屏黑屏可用当前显示的可见安全窗口标记定位，检测需考虑安卓版本和厂商输出格式
 
 ### notes/learn/2026-12/
 
 - [2026-12-02-Electron真实渲染核验台.md](notes/learn/2026-12/2026-12-02-Electron真实渲染核验台.md) — 量编辑器布局和画布交互要开真实 Electron 渲染进程：隔离主进程脚本加载构建产物、桩 IPC、sendInputEvent 注入输入；记录滚轮符号、裁剪锁定、成品回写等坑
 - [2026-12-02-konva导出尺寸取整.md](notes/learn/2026-12/2026-12-02-konva导出尺寸取整.md) — Konva toDataURL 的位图尺寸是 floor(逻辑宽 × pixelRatio)，用「显示宽 × 1/scale」还原原图像素会在比例非二进制小数时少 1px；导出时把 Stage 归 1 倍、传整数尺寸和 pixelRatio 1
 - [2026-12-02-滚动容器居中溢出.md](notes/learn/2026-12/2026-12-02-滚动容器居中溢出.md) — 用 align-items/justify-content: center 居中的滚动容器，内容超出后起点侧滚不到；改 safe center
+- [2026-12-04-electron-sparkle-ci-adhoc-signing.md](notes/learn/2026-12/2026-12-04-electron-sparkle-ci-adhoc-signing.md) — 记录 electron-builder 在 PR 触发 CI 中跳过 macOS ad-hoc 签名的条件与 electron-sparkle 作为 devDependencies 的边界约束
 
 ### notes/summary/2026-10/
 
@@ -415,10 +419,12 @@ description: Master index of the book — the map of every document. Regenerate 
 - [2026-11-23-mac-update-review-fixes.md](notes/summary/2026-11/2026-11-23-mac-update-review-fixes.md) — 使用临时签名包验证 Mac 普通退出不会安装更新，以及下载失败换版后可重新确认和安装
 - [2026-11-23-release-1.0.2.md](notes/summary/2026-11/2026-11-23-release-1.0.2.md) — 首个应用内更新稳定版 1.0.2 的合并、Windows 安装回归、草稿恢复和公开资产复核
 - [2026-11-23-update-ui-parity.md](notes/summary/2026-11/2026-11-23-update-ui-parity.md) — 以多会话测试浏览器的实际渲染为参照，校准多开模拟器的软件更新详情和关于页状态文案
+- [2026-11-24-screen-privacy-hint.md](notes/summary/2026-11/2026-11-24-screen-privacy-hint.md) — 真机投屏检测到安全窗口时提示在手机上继续操作，记录自动化验证和荣耀真机取样范围
 
 ### notes/summary/2026-12/
 
 - [2026-12-02-screenshot-editor-toolbar-zoom.md](notes/summary/2026-12/2026-12-02-screenshot-editor-toolbar-zoom.md) — 图片编辑器顶部工具条改为不换行并把窗口最小宽度放到 960px；画布支持 Ctrl/⌘+滚轮缩放；导出改为按视口整数尺寸出图，修掉少 1px
+- [2026-12-04-electron-sparkle-migration.md](notes/summary/2026-12/2026-12-04-electron-sparkle-migration.md) — 将 macOS Sparkle 更新迁移至 electron-sparkle（标准更新窗口与官方工具），保留主进程安装门禁并适配 CI 流程
 
 ### notes/task/
 
@@ -562,7 +568,9 @@ description: Master index of the book — the map of every document. Regenerate 
 - [2026-11-10-wireless-stream-robustness.md](plans/2026-11-10-wireless-stream-robustness.md) — 无线投屏三项健壮性修复——建流失败不泄漏 server 进程、无线视图激活/恢复时唤醒屏幕、建立期首次失败自动重试一次
 - [2026-11-23-in-app-update.md](plans/2026-11-23-in-app-update.md) — 按多会话测试浏览器的 Sparkle、electron-updater 与 NSIS 机制规划多开模拟器的更新、发布和设备保护
 - [2026-11-23-release-1.0.2.md](plans/2026-11-23-release-1.0.2.md) — 通过同仓库 dev 到 main 的 PR 发布首个支持应用内更新的稳定版，并核验 Windows 安装、签名包和发布资产
+- [2026-11-24-screen-privacy-hint.md](plans/2026-11-24-screen-privacy-hint.md) — 真机投屏读取前台安全窗口和可见安全键盘，提示用户在手机上完成操作
 - [2026-12-02-screenshot-editor-toolbar-zoom.md](plans/2026-12-02-screenshot-editor-toolbar-zoom.md) — 图片编辑器顶部工具条不再换行并放宽窗口最小宽度，画布支持 Ctrl/⌘+滚轮缩放
+- [2026-12-04-electron-sparkle-migration.md](plans/2026-12-04-electron-sparkle-migration.md) — 将 macOS Sparkle 更新迁移至 electron-sparkle（标准更新窗口与官方工具），并保留主进程安装授权及适配器 CI 流程
 - [README.md](plans/README.md) — Plans directory usage — implementation plans land here once the Phase 2 design is complete, with naming and the plan template
 
 ### think-report/
@@ -576,4 +584,4 @@ description: Master index of the book — the map of every document. Regenerate 
 
 - [windows-support.md](todos/windows-support.md) — Windows 支持的六份开发计划清单——每份做什么、解决什么问题
 
-<!-- 459 documents -->
+<!-- 467 documents -->

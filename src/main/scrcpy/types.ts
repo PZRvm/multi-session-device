@@ -27,7 +27,7 @@ export interface ScrcpyManagerDeps {
   isMainSender: (sender: Electron.WebContents) => boolean
   /** 传输建立接缝（单测注入 fake transport） */
   establish?: typeof establishTransport
-  /** 手动旋转的 adb 命令接缝 */
+  /** 投屏会话辅助 ADB 命令接缝 */
   runAdb?: typeof runAdb
   /** 宿主剪贴板接缝：测试不读写系统剪贴板。 */
   clipboard?: Pick<ClipboardSyncDeps, 'readSnapshot' | 'writeText' | 'reportError'>
@@ -35,10 +35,19 @@ export interface ScrcpyManagerDeps {
 
 export type SessionState = 'connecting' | 'ready' | 'error' | 'closed'
 
+export interface ScreenSessionTarget {
+  id: string
+  runId: string
+  serial: string
+  external?: true
+}
+
 export interface StreamSession {
   deviceId: string
   runId: string
   serial: string
+  external: boolean
+  protectedContent: boolean
   streamId: string
   generation: number
   seq: number
@@ -93,6 +102,7 @@ export interface ManagerContext {
   /** 当前激活视图（screenActivate 写入；cleanupSession/destroyAll 清空） */
   active: ActiveView | null
   clipboardSync: ReturnType<typeof createClipboardSync>
+  refreshScreenProtection: () => void
   serverPathFor: () => string
   mainWindowWebContents: () => WebContents | null
   viewTokenOf: (session: StreamSession) => string
@@ -104,7 +114,7 @@ export interface ScrcpyManager {
   getRecordingSource: (id: string) => RecordingSource | null
   subscribeRecordingSource: (identity: RecordingIdentity, observer: RecordingObserver) => () => void
   requestRecordingKeyFrame: (identity: RecordingIdentity) => Promise<void>
-  ensureSession: (device: { id: string; runId: string; serial: string }) => Promise<void>
+  ensureSession: (device: ScreenSessionTarget) => Promise<void>
   destroySession: (deviceId: string) => Promise<void>
   destroyAll: () => Promise<void>
   suspendForAdbRecovery: () => Promise<void>

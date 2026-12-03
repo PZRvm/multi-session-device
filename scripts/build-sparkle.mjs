@@ -3,17 +3,16 @@ import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { pathToFileURL } from 'node:url'
 
 export const sparklePin = JSON.parse(readFileSync('build/sparkle/sdk.json', 'utf8'))
-export const sdkRoot = resolve('dist/sparkle-sdk', sparklePin.version)
+const headersRoot = resolve('dist/sparkle-headers', sparklePin.electron)
 function checksum(file) {
   return createHash('sha256').update(readFileSync(file)).digest('hex')
 }
 function obtain(file, url, expected) {
   if (existsSync(file) && checksum(file) === expected) return
   console.log(`[sparkle] 准备并校验构建输入：${url.split('/').at(-1)}`)
-  mkdirSync(sdkRoot, { recursive: true })
+  mkdirSync(headersRoot, { recursive: true })
   const pending = `${file}.download`
   execFileSync(
     'curl',
@@ -41,26 +40,19 @@ function obtain(file, url, expected) {
   }
   renameSync(pending, file)
 }
-export function prepareSparkleSdk() {
-  if (process.platform !== 'darwin') throw new Error('Sparkle 仅在 macOS 构建')
-  const archive = join(sdkRoot, 'sdk.tar.xz')
-  obtain(archive, sparklePin.url, sparklePin.sha256)
-  execFileSync('tar', ['-xf', archive, '-C', sdkRoot])
-  return sdkRoot
-}
-export function buildSparkle(arch) {
+export function buildSparkle(arch, frameworkDirectory) {
   if (!['arm64', 'x64'].includes(arch)) throw new Error('不支持的 Sparkle 架构')
+  if (!frameworkDirectory) throw new Error('缺少已暂存的 Sparkle.framework 目录')
   const installed = JSON.parse(readFileSync('node_modules/electron/package.json', 'utf8')).version
   if (installed !== sparklePin.electron)
     throw new Error('Electron 版本变化，需要更新并验证原生构建输入')
-  prepareSparkleSdk()
-  const headers = join(sdkRoot, 'headers.tar.gz')
+  const headers = join(headersRoot, 'headers.tar.gz')
   obtain(
     headers,
     `https://artifacts.electronjs.org/headers/dist/v${sparklePin.electron}/node-v${sparklePin.electron}-headers.tar.gz`,
     sparklePin.headersSha256
   )
-  execFileSync('tar', ['-xzf', headers, '-C', sdkRoot])
+  execFileSync('tar', ['-xzf', headers, '-C', headersRoot])
   const output = resolve('dist/sparkle-native', arch, 'bridge.node')
   mkdirSync(join(output, '..'), { recursive: true })
   execFileSync(
@@ -75,9 +67,9 @@ export function buildSparkle(arch) {
       '-undefined',
       'dynamic_lookup',
       '-I',
-      join(sdkRoot, 'node_headers/include/node'),
+      join(headersRoot, 'node_headers/include/node'),
       '-F',
-      sdkRoot,
+      frameworkDirectory,
       '-framework',
       'Cocoa',
       '-framework',
@@ -90,7 +82,4 @@ export function buildSparkle(arch) {
     { stdio: 'inherit' }
   )
   return output
-}
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
-  console.log(buildSparkle(process.argv[2] || process.arch))
 }

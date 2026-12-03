@@ -164,6 +164,87 @@ describe('ScrcpyManager（fake transport）', () => {
     }
   }
 
+  const secureWindowDump = `WINDOW MANAGER DISPLAY CONTENTS (dumpsys window displays)
+  Display: mDisplayId=0
+    mCurrentFocus=Window{abc u0 LockScreen}
+WINDOW MANAGER WINDOWS (dumpsys window windows)
+  Window #0 Window{abc u0 LockScreen}:
+    mDisplayId=0
+    mAttrs={ty=NOTIFICATION_SHADE fl=SECURE}
+    isVisible=true`
+
+  it('publishes active physical window protection and clears it when the ADB query fails', async () => {
+    vi.useFakeTimers()
+    const { manager, adbRun } = await importManager()
+    try {
+      await manager.ensureSession({ id: 'phone', runId: 'r1', serial: 'phone', external: true })
+      expect(adbRun).not.toHaveBeenCalled()
+      adbRun.mockResolvedValueOnce({ code: 0, stdout: secureWindowDump, stderr: '' })
+      const activate = await handlerFor(IPC_CHANNELS.screenActivate)
+      await activate({}, { id: 'phone', viewToken: 'phone-view' })
+      await vi.advanceTimersByTimeAsync(0)
+      expect(collect().states.at(-1)).toMatchObject({
+        deviceId: 'phone',
+        viewToken: 'phone-view',
+        status: 'ready',
+        protectedContent: true
+      })
+
+      adbRun.mockRejectedValueOnce(new Error('ADB unavailable'))
+      await vi.advanceTimersByTimeAsync(1_500)
+      expect(collect().states.at(-1)?.status).toBe('ready')
+      expect(collect().states.at(-1)?.protectedContent).toBeUndefined()
+      await vi.advanceTimersByTimeAsync(1_500)
+      expect(collect().states.filter((state) => state.viewToken === 'phone-view')).toHaveLength(2)
+    } finally {
+      await manager.destroyAll()
+      vi.useRealTimers()
+    }
+  })
+
+  it('discards a late privacy result on switch and stops reading off the physical view', async () => {
+    vi.useFakeTimers()
+    const { manager, adbRun } = await importManager()
+    try {
+      await manager.ensureSession({ id: 'phone', runId: 'r1', serial: 'phone', external: true })
+      await manager.ensureSession({ id: 'avd', runId: 'r2', serial: 'emulator-5554' })
+      let finishRead!: (result: { code: number; stdout: string; stderr: string }) => void
+      adbRun.mockImplementationOnce(() => new Promise((resolve) => (finishRead = resolve)))
+      const activate = await handlerFor(IPC_CHANNELS.screenActivate)
+      await activate({}, { id: 'phone', viewToken: 'phone-view' })
+      expect(adbRun).toHaveBeenCalledTimes(1)
+      await activate({}, { id: 'avd', viewToken: 'avd-view' })
+      finishRead({ code: 0, stdout: secureWindowDump, stderr: '' })
+      await vi.advanceTimersByTimeAsync(4_500)
+      expect(adbRun).toHaveBeenCalledTimes(1)
+      expect(collect().states.some((state) => state.protectedContent)).toBe(false)
+      await activate({}, { id: null, viewToken: 'avd-view' })
+      await vi.advanceTimersByTimeAsync(4_500)
+      expect(adbRun).toHaveBeenCalledTimes(1)
+    } finally {
+      await manager.destroyAll()
+      vi.useRealTimers()
+    }
+  })
+
+  it('clears the notice when the video stream ends while the physical device is still selected', async () => {
+    const { manager, adbRun, transportOf } = await importManager()
+    try {
+      await manager.ensureSession({ id: 'phone', runId: 'r1', serial: 'phone', external: true })
+      adbRun.mockResolvedValueOnce({ code: 0, stdout: secureWindowDump, stderr: '' })
+      const activate = await handlerFor(IPC_CHANNELS.screenActivate)
+      await activate({}, { id: 'phone', viewToken: 'phone-view' })
+      await vi.waitFor(() => expect(collect().states.at(-1)?.protectedContent).toBe(true))
+      await transportOf('phone').teardown()
+      await vi.waitFor(() => {
+        expect(collect().states.at(-1)?.status).toBe('closed')
+        expect(collect().states.at(-1)?.protectedContent).toBeUndefined()
+      })
+    } finally {
+      await manager.destroyAll()
+    }
+  })
+
   it('建会话：connecting → ready 状态推送；未激活视图不收包（后台只缓存）', async () => {
     const { manager, transportOf } = await importManager()
     await manager.ensureSession({ id: 'd1', runId: 'r1', serial: 'emulator-5554' })

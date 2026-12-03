@@ -27,9 +27,14 @@ if (test) {
     releaseType: 'release'
   }
   config.releaseInfo = { releaseNotes: readVersionReleaseNotes(version) }
+  if (process.platform === 'darwin' && !process.env.SPARKLE_PUBLIC_ED_KEY) {
+    throw new Error('正式 macOS 构建缺少 SPARKLE_PUBLIC_ED_KEY')
+  }
 }
 config.files = ['package.json', 'out/**', 'resources/**']
 config.afterPack = 'scripts/prepare-mac-sparkle.cjs'
+config.mac.identity = '-'
+config.mac.hardenedRuntime = false
 const artifactName = test ? 'multi-session-device' : '${name}'
 config.mac.artifactName = artifactName + '-${version}-mac-${arch}.${ext}'
 config.mac.target = ['dmg', 'zip']

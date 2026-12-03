@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Loader2, RotateCcw, Smartphone } from 'lucide-react'
+import { Loader2, LockKeyhole, RotateCcw, Smartphone } from 'lucide-react'
 import styled from 'styled-components'
 import type { ExternalDevice, ScreenInput } from '@shared/types'
 import { computeLayout, type ScreenLayout } from '../screen/geometry'
@@ -39,6 +39,7 @@ const ExternalCanvas = ({ device }: ExternalCanvasProps): React.JSX.Element => {
     status,
     format: screenFormat,
     error,
+    protectedContent,
     onGenerationChange,
     screenRef,
     retry
@@ -214,6 +215,17 @@ const ExternalCanvas = ({ device }: ExternalCanvasProps): React.JSX.Element => {
             ) : null}
           </div>
         ) : null}
+        <div className="privacy-status" role="status">
+          {ready && protectedContent ? (
+            <div className="privacy-notice">
+              <LockKeyhole size={15} aria-hidden="true" />
+              <div>
+                <p className="privacy-title">{copy.screenPrivacyTitle}</p>
+                <p className="privacy-hint">{copy.screenPrivacyHint}</p>
+              </div>
+            </div>
+          ) : null}
+        </div>
         {inputError ? (
           <p className="input-error" role="alert">
             {inputError}
@@ -380,6 +392,45 @@ const Wrapper = styled.div`
     font-size: 11px;
     line-height: 1.5;
     word-break: break-all;
+  }
+
+  .privacy-status {
+    position: absolute;
+    inset: 12px 12px auto;
+    display: flex;
+    justify-content: center;
+    pointer-events: none;
+  }
+
+  .privacy-notice {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 8px 12px;
+    border: 1px solid var(--board-control-line);
+    border-radius: 6px;
+    background: var(--board-bg-raised);
+    color: var(--board-ink);
+    line-height: 1.5;
+
+    > svg {
+      flex: none;
+      margin-top: 2px;
+    }
+
+    p {
+      margin: 0;
+    }
+  }
+
+  .privacy-title {
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .privacy-hint {
+    color: var(--board-ink-dim);
+    font-size: 12px;
   }
 
   .retry-button {
