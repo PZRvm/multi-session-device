@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
   DEFAULT_LOCALE,
@@ -5,8 +7,12 @@ import {
   format,
   isSettingsLocale,
   LANGUAGE_OPTIONS,
+  MAIN_COPY,
+  MENU_COPY,
   SETTINGS_COPY,
-  SETTINGS_LOCALES
+  SETTINGS_LOCALES,
+  UPDATE_COPY,
+  WIZARD_COPY
 } from '@shared/i18n'
 import { RECORDING_COPY } from '@shared/i18n/recording'
 import { SCREENSHOT_EDITOR_COPY } from '@shared/i18n/screenshotEditor'
@@ -78,6 +84,29 @@ describe('i18n 字典键齐性（每域三语同键闭集）', () => {
         expect(tokens(RECORDING_COPY[locale][key as keyof typeof base])).toBe(tokens(base[key]))
   })
 
+  it('menu 域三语键全等且无空文案', () => {
+    const base = Object.keys(MENU_COPY['zh-CN']).sort()
+    expect(base.length).toBeGreaterThan(0)
+    for (const locale of SETTINGS_LOCALES) {
+      expect(Object.keys(MENU_COPY[locale]).sort()).toEqual(base)
+      expect(Object.values(MENU_COPY[locale]).every((text) => text.trim().length > 0)).toBe(true)
+    }
+  })
+
+  it('menu 域占位符三语一致，且只有关于/隐藏/退出带 {name}', () => {
+    const tokens = (text: string): string =>
+      [...text.matchAll(/\{(\w+)\}/g)]
+        .map((match) => match[1])
+        .sort()
+        .join(',')
+    const base = MENU_COPY['zh-CN']
+    for (const locale of SETTINGS_LOCALES)
+      for (const key of Object.keys(base))
+        expect(tokens(MENU_COPY[locale][key as keyof typeof base])).toBe(tokens(base[key]))
+    const withName = Object.keys(base).filter((key) => tokens(base[key as keyof typeof base]))
+    expect(withName.sort()).toEqual(['about', 'hide', 'quit'])
+  })
+
   it('screenshotEditor 域三语键全等（含嵌套 tools/colors 组）且无空文案', () => {
     const base = SCREENSHOT_EDITOR_COPY['zh-CN']
     expect(Object.keys(base).sort()).toEqual([
@@ -139,6 +168,59 @@ describe('i18n 字典键齐性（每域三语同键闭集）', () => {
         if (typeof value === 'string' && typeof other === 'string')
           expect(tokens(other)).toBe(tokens(value))
       }
+  })
+})
+
+// 简体与异体字清单：对 U+4E00–U+9FFF 逐字做系统的 Hans-Hant 转换，会变的字都在这里
+// （2550 个）。zh-TW 文案里出现清单里的字就判为简体混入。转换器会改、而繁体自己也用的
+// 多义字（例如「占」，繁体里只用于占卜，占用应写作佔用）目前一个都没有；以后真遇到误伤，
+// 在这里加例外并在注释里写明是哪个字、为什么
+const SIMPLIFIED = new Set(
+  readFileSync(join(__dirname, 'fixtures', 'simplified-chars.txt'), 'utf8')
+)
+
+describe('i18n 繁体文案不带简体字', () => {
+  const stringsOf = (value: unknown, out: string[] = []): string[] => {
+    if (typeof value === 'string') out.push(value)
+    else if (value && typeof value === 'object')
+      Object.values(value).forEach((x) => stringsOf(x, out))
+    return out
+  }
+  const domains = {
+    settings: SETTINGS_COPY,
+    errors: ERRORS_COPY,
+    mainWindow: MAIN_COPY,
+    wizard: WIZARD_COPY,
+    recording: RECORDING_COPY,
+    screenshotEditor: SCREENSHOT_EDITOR_COPY,
+    updates: UPDATE_COPY,
+    menu: MENU_COPY
+  }
+
+  it('清单认得常见简体字，不误伤繁体与繁简同形的字', () => {
+    for (const ch of '设开选择网络删复销关闭务还编页图变点击软')
+      expect(SIMPLIFIED.has(ch)).toBe(true)
+    for (const ch of '設開選擇網絡刪除復銷關閉務還編頁圖變點擊軟枚卓撤里台面')
+      expect(SIMPLIFIED.has(ch)).toBe(false)
+  })
+
+  it.each(Object.entries(domains))('%s 域的 zh-TW 文案不含简体字', (_name, domain) => {
+    const copy = (domain as Record<string, Record<string, unknown>>)['zh-TW']
+    const texts = stringsOf(copy)
+    expect(texts.length).toBeGreaterThan(0)
+    for (const text of texts) {
+      const simplified = [...text].filter((ch) => SIMPLIFIED.has(ch))
+      expect(simplified, `出现简体字：${text}`).toEqual([])
+    }
+  })
+})
+
+describe('i18n 同一动作在菜单与应用里同名', () => {
+  // 评审记录 2026-12-05-branch-review 的 P2：菜单「编辑」曾取 macOS 系统菜单的「拷贝 / 還原」，
+  // 与截图编辑器工具栏的「复制 / 撤销」不一致。这里把两处绑在一起
+  it.each(SETTINGS_LOCALES)('%s：菜单的撤销、复制与截图编辑器同名', (locale) => {
+    expect(MENU_COPY[locale].undo).toBe(SCREENSHOT_EDITOR_COPY[locale].undo)
+    expect(SCREENSHOT_EDITOR_COPY[locale].copy.startsWith(MENU_COPY[locale].copy)).toBe(true)
   })
 })
 

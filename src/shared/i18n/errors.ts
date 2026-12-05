@@ -651,7 +651,7 @@ const zhTW: ErrorsCopy = {
   skinUnrecognizedKeep: '舊皮膚無法識別，保持原設定',
   noTrustedBaseline: '中繼資料無可信基線，本次寫入已中止',
   runnerBootTimeout: '模擬器啟動逾時（{seconds}s 內 sys.boot_completed 未置 1）',
-  runnerSerialOccupied: '{serial} 已被占用（可能是殘留的模擬器處理程序），請先停止該執行個體再啟動',
+  runnerSerialOccupied: '{serial} 已被佔用（可能是殘留的模擬器處理程序），請先停止該執行個體再啟動',
   runnerEarlyExit: '模擬器處理程序提前退出（exit {code}）',
   runnerStopTimeout: '停止逾時：模擬器處理程序群組未在限期內退出',
   runnerStartCancelled: '啟動已取消',
@@ -667,7 +667,7 @@ const zhTW: ErrorsCopy = {
   hibernateExitFailed:
     '快照已儲存，但模擬器處理程序未能退出：{message}；可重試完成休眠，或停止裝置放棄休眠',
   hibernatePortHeldWarning:
-    '處理程序已退出，但連接埠 {port} 仍被監聽（疑似外部占用）；休眠已完成，可正常恢復或放棄',
+    '處理程序已退出，但連接埠 {port} 仍被監聽（疑似外部佔用）；休眠已完成，可正常恢復或放棄',
   hibernateAbortedProcessLost: '休眠中斷（執行個體處理程序遺失）：{message}',
   hibernateRetryRecordLost: '休眠記錄已不可用，無法重試退出；請停止裝置後重新開始',
   hibernateKillRejected: '模擬器主控台拒絕了退出命令：{response}',
@@ -875,7 +875,7 @@ const zhTW: ErrorsCopy = {
   cutoutDeviceChanged: '模擬器身份已變化，未修改挖孔設定',
   cutoutNotRestoredAfterReboot: '重新啟動後挖孔設定未還原',
   cutoutRestoreFailed: '還原 Android 預設挖孔失敗：{detail}',
-  adbServerOccupied: '請關閉占用 adb server 的程式後重試；本應用程式不會自動重新啟動共享 server。',
+  adbServerOccupied: '請關閉佔用 adb server 的程式後重試；本應用程式不會自動重新啟動共享 server。',
   adbNotFound:
     '找不到可用的 adb（PATH、標準 SDK 與應用程式自有目錄都沒有可執行檔），請完成 SDK 引導',
   adbOperationCancelled: 'ADB 操作已取消',
@@ -973,7 +973,7 @@ const zhTW: ErrorsCopy = {
   quitCleanupTitle: '退出前清理未完成',
   quitCleanupMessage: '有 {count} 台模擬器執行個體未能在限期內停止',
   quitCleanupDetail:
-    '可以留在應用程式重試退出；強制退出會留下仍在執行的模擬器處理程序（它們占用的連接埠與 AVD 鎖會讓下次啟動被攔截）。',
+    '可以留在應用程式重試退出；強制退出會留下仍在執行的模擬器處理程序（它們佔用的連接埠與 AVD 鎖會讓下次啟動被攔截）。',
   quitStayButton: '留在應用程式',
   quitForceButton: '強制退出',
   quitConfirmTitle: '離開將停止執行中的裝置',
@@ -982,7 +982,7 @@ const zhTW: ErrorsCopy = {
   quitConfirmQuitButton: '離開',
   slotFront: '前置鏡頭',
   slotRear: '後置鏡頭',
-  cameraOccupiedNotice: '{slot}被裝置「{holder}」占用，本次以模擬畫面執行',
+  cameraOccupiedNotice: '{slot}被裝置「{holder}」佔用，本次以模擬畫面執行',
   cameraUnavailableNotice: '{slot}（{deviceId}）已不可用，本次以模擬畫面執行',
   compatCrossArch: '跨架構映像（{abi}）不支援——macOS（Apple Silicon）需 arm64，Windows 需 x86_64',
   compatPreview: 'Preview/canary 映像（{codename}），本期不開放建立',

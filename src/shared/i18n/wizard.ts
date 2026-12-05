@@ -247,7 +247,7 @@ const zhTW: WizardCopy = {
   uninstallImageTitle: '刪除已安裝映像',
   uninstallImageConfirm: '確定刪除 API {api}（{service}）的已安裝映像嗎？',
   uninstallImageDetail:
-    '套件：{packageName}\n下載體積約 {size}（解壓後磁碟占用更大）。刪除後新建使用該映像的裝置需要重新下載。',
+    '套件：{packageName}\n下載體積約 {size}（解壓後磁碟佔用更大）。刪除後新建使用該映像的裝置需要重新下載。',
   back: '上一步',
   next: '下一步',
   creating: '建立中…',

@@ -5,6 +5,8 @@ import { IPC_CHANNELS } from '@shared/ipc-channels'
 import { appIcon } from '../app-icon'
 import { themeWindowBackground } from '../theme'
 import { msg } from '../locale'
+import { rendererDevUrl } from '../rendererUrl'
+import { followLocaleTitle } from './localeTitle'
 
 // 截图编辑窗控制器（plan 2026-11-02-screenshot-editor T3）：截图会话 Map 登记编辑窗
 // 生命周期——与 settings/logcat 的全局单例差异在多设备并行编辑（每张截图一窗）。
@@ -189,6 +191,7 @@ export function openScreenshotEditorWindow(
       )
     }
     window.on('page-title-updated', (event) => event.preventDefault())
+    followLocaleTitle(window, 'screenshotEditorWindowTitle')
     window.on('closed', () => {
       settle()
       release()
@@ -219,9 +222,7 @@ export function openScreenshotEditorWindow(
     const search = new URLSearchParams(query).toString()
     const load =
       is.dev && process.env['ELECTRON_RENDERER_URL']
-        ? window.loadURL(
-            `${process.env['ELECTRON_RENDERER_URL']}/screenshot-editor.html${search ? `?${search}` : ''}`
-          )
+        ? window.loadURL(`${rendererDevUrl('screenshot-editor.html')}${search ? `?${search}` : ''}`)
         : window.loadFile(join(__dirname, '../renderer/screenshot-editor.html'), {
             query: Object.keys(query).length > 0 ? query : undefined
           })

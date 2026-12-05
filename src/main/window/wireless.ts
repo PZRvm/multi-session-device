@@ -5,6 +5,8 @@ import { IPC_CHANNELS } from '@shared/ipc-channels'
 import { appIcon } from '../app-icon'
 import { themeWindowBackground } from '../theme'
 import { msg } from '../locale'
+import { rendererDevUrl } from '../rendererUrl'
+import { followLocaleTitle } from './localeTitle'
 import { getMainWindow } from './index'
 
 // 无线连接独立窗口单例（plan 2026-10-15-real-device-wireless 追加，2026-10-15 用户
@@ -51,6 +53,9 @@ export function openWirelessWindow(): void {
     }
   })
   wirelessWindow = window
+  // 页面标题写死在 wireless.html 里；拦下页面标题，原生标题才能跟随界面语言
+  window.on('page-title-updated', (event) => event.preventDefault())
+  followLocaleTitle(window, 'wirelessWindowTitle')
   window.on('closed', () => {
     if (wirelessWindow === window) wirelessWindow = null
   })
@@ -72,7 +77,7 @@ export function openWirelessWindow(): void {
     fail('renderer gone', details.reason)
   })
   if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
-    void window.loadURL(`${process.env['ELECTRON_RENDERER_URL']}/wireless.html`)
+    void window.loadURL(rendererDevUrl('wireless.html'))
   } else {
     void window.loadFile(join(__dirname, '../renderer/wireless.html'))
   }

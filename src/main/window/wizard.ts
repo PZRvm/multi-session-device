@@ -7,6 +7,8 @@ import { appIcon } from '../app-icon'
 import { themeWindowBackground } from '../theme'
 import { getMainWindow } from './index'
 import { msg } from '../locale'
+import { rendererDevUrl } from '../rendererUrl'
+import { followLocaleTitle } from './localeTitle'
 
 // 新建设备独立窗口单例（2026-10-06 用户确认由模态改非模态，plan
 // 2026-10-06-wizard-independent-window）：可移动、不阻塞主窗输入。
@@ -129,6 +131,9 @@ export function openWizardWindow(context: WizardContext = { kind: 'create' }): P
     })
 
     session.window = window
+    // 页面标题写死在 wizard.html 里；拦下页面标题，原生标题才按上下文与界面语言显示
+    window.on('page-title-updated', (event) => event.preventDefault())
+    followLocaleTitle(window, context.kind === 'create' ? 'wizardCreateLabel' : 'wizardEditLabel')
     window.on('closed', () => {
       // 关闭是主动取消；已经失败/就绪的结果不会再次结算。
       settle()
@@ -151,7 +156,7 @@ export function openWizardWindow(context: WizardContext = { kind: 'create' }): P
 
     const load =
       is.dev && process.env['ELECTRON_RENDERER_URL']
-        ? window.loadURL(`${process.env['ELECTRON_RENDERER_URL']}/wizard.html`)
+        ? window.loadURL(rendererDevUrl('wizard.html'))
         : window.loadFile(join(__dirname, '../renderer/wizard.html'))
     void load.catch(fail)
   } catch (error) {
