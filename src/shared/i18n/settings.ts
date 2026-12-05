@@ -160,7 +160,7 @@ const zhTW: SettingsCopy = {
   notDetected: '尚未偵測',
   detect: '重新偵測',
   defaultPathHint: '預設路徑範例：~/Library/Android/sdk',
-  avdHint: 'AVD 一律獨立存放在應用程式資料目錄，不占用 Studio 的裝置目錄。',
+  avdHint: 'AVD 一律獨立存放在應用程式資料目錄，不佔用 Studio 的裝置目錄。',
   defenderTitle: '效能建議：防毒白名單',
   defenderHint:
     '防毒軟體即時掃描會拖慢映像檔下載、解壓縮與模擬器冷啟動。建議把以下目錄加入 Windows 安全中心的排除項目（不要關閉即時防護）：',

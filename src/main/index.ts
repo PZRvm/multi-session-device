@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, Menu, MenuItem } from 'electron'
+import { app, BrowserWindow, dialog } from 'electron'
 import { createHash } from 'node:crypto'
 import { basename, join } from 'node:path'
 import { electronApp, optimizer } from '@electron-toolkit/utils'
@@ -24,9 +24,8 @@ import { appIcon } from './app-icon'
 import { msg } from './locale'
 import { registerUpdates } from './updates'
 import { openSettingsWindow, settingsOwns } from './window/settings'
-import { updatePolicy, updateTestBuild } from './updatePolicy'
-import { getLocaleState } from './locale/store'
-import { MAIN_COPY, UPDATE_COPY } from '@shared/i18n'
+import { updateTestBuild } from './updatePolicy'
+import { installApplicationMenu } from './menu'
 import { readDeviceStore } from './store'
 import { enqueueStoreTask } from './devices/persistence'
 import {
@@ -124,42 +123,24 @@ app.whenReady().then(() => {
   })
 
   // 主题/语言/SDK 来源恢复先于建窗：nativeTheme.themeSource 与建窗 backgroundColor 依赖
-  // 主题读盘；主进程可见文案依赖语言内存态；SDK 活动根在建窗前就绪（IPC 根解析不落到缺省）。
-  // 三者 load 均不抛错，失败按缺省起步——详见各 store
+  // 主题读盘；主进程可见文案与应用菜单依赖语言内存态；SDK 活动根在建窗前就绪（IPC 根解析
+  // 不落到缺省）。三者 load 均不抛错，失败按缺省起步——详见各 store
   void Promise.all([restoreTheme(), restoreLocale(), restoreSdkSource()]).then(() => {
-    createMainWindow()
-    if (
-      process.platform === 'darwin' &&
-      process.arch === 'arm64' &&
-      app.isPackaged &&
-      (updatePolicy.showHeaderEntry || updatePolicy.showSettingsEntry)
-    ) {
-      const currentMenu = Menu.getApplicationMenu()
-      const appMenu = currentMenu?.items[0]?.submenu
-      if (appMenu) {
-        const locale = getLocaleState()
-        appMenu.insert(
-          1,
-          new MenuItem({
-            label: MAIN_COPY[locale].settings + '…',
-            accelerator: 'Command+,',
-            click: () => {
-              void openSettingsWindow().catch((error: unknown) => console.warn('[settings]', error))
-            }
-          })
-        )
-        appMenu.insert(
-          2,
-          new MenuItem({
-            label: UPDATE_COPY[locale].check,
-            click: () => {
-              void checkForUpdates().catch((error: unknown) => console.warn('[updates]', error))
-            }
-          })
-        )
-        Menu.setApplicationMenu(currentMenu)
-      }
+    // 应用菜单整体跟随界面语言：语言恢复后装一次，之后切换语言由 locale 域监听重建。
+    // 菜单装不上也不能挡住建窗——出错时退回 Electron 默认菜单，窗口照建
+    try {
+      installApplicationMenu({
+        openSettings: () => {
+          void openSettingsWindow().catch((error: unknown) => console.warn('[settings]', error))
+        },
+        checkForUpdates: () => {
+          void checkForUpdates().catch((error: unknown) => console.warn('[updates]', error))
+        }
+      })
+    } catch (error) {
+      console.error('[menu]', error)
     }
+    createMainWindow()
   })
 })
 

@@ -10,6 +10,8 @@ import { closeReportWindow } from './report'
 import { closeWirelessWindow } from './wireless'
 import { closeAllScreenshotEditorWindows } from './screenshotEditor'
 import { msg } from '../locale'
+import { rendererDevUrl } from '../rendererUrl'
+import { followLocaleTitle } from './localeTitle'
 
 // 主窗登记（devices 域 sender 白名单的判定源）：引用随窗口销毁清空
 let mainWindow: BrowserWindow | null = null
@@ -45,6 +47,7 @@ export function createMainWindow(): BrowserWindow {
 
   if (process.platform === 'win32') registerWindowTitleBar(window)
   window.on('page-title-updated', (event) => event.preventDefault())
+  followLocaleTitle(window, 'windowTitle')
 
   window.on('closed', () => {
     mainWindow = null
@@ -67,7 +70,9 @@ export function createMainWindow(): BrowserWindow {
   })
 
   if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
-    void window.loadURL(process.env['ELECTRON_RENDERER_URL'])
+    // 和其他窗口一样按页面名寻址：updates 域的页面守卫只认 <dev>/index.html，dev server
+    // 的根路径不在名单里——主窗一挂载就拉更新状态，走根路径会被拒
+    void window.loadURL(rendererDevUrl('index.html'))
   } else {
     void window.loadFile(join(__dirname, '../renderer/index.html'))
   }

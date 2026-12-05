@@ -7,6 +7,8 @@ import { appIcon } from '../app-icon'
 import { registerWindowTitleBar, themeWindowBackground, themeWindowTitleBarOverlay } from '../theme'
 import { getMainWindow } from './index'
 import { msg } from '../locale'
+import { rendererDevUrl } from '../rendererUrl'
+import { followLocaleTitle } from './localeTitle'
 
 interface SettingsSession {
   window: BrowserWindow | null
@@ -110,6 +112,7 @@ export function openSettingsWindow(): Promise<void> {
     session.window = window
     if (process.platform === 'win32') registerWindowTitleBar(window)
     window.on('page-title-updated', (event) => event.preventDefault())
+    followLocaleTitle(window, 'settingsWindowTitle')
     window.on('closed', () => {
       settle()
       release()
@@ -140,7 +143,7 @@ export function openSettingsWindow(): Promise<void> {
     timeout = setTimeout(() => fail(new Error(msg('wizardLoadTimeout'))), 15_000)
     const load =
       is.dev && process.env['ELECTRON_RENDERER_URL']
-        ? window.loadURL(`${process.env['ELECTRON_RENDERER_URL']}/settings.html`)
+        ? window.loadURL(rendererDevUrl('settings.html'))
         : window.loadFile(join(__dirname, '../renderer/settings.html'))
     void load.catch(fail)
   } catch (error) {

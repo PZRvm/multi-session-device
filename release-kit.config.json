@@ -9,13 +9,16 @@
       "resources",
       "native",
       "build",
-      "scripts",
+      "licenses/multi-session-browser-MIT.txt",
       "electron-builder.yml",
       "electron.vite.config.ts",
+      "tsconfig.json",
+      "tsconfig.node.json",
+      "tsconfig.web.json",
       "package.json",
       "package-lock.json",
       "release-kit.config.json",
-      "LICENSE"
+      "scripts/verify-packaged-asar.mjs"
     ]
   },
   "sparkle": {

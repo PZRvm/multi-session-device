@@ -5,7 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const mocks = vi.hoisted(() => ({
   construct: vi.fn(),
   registerTitleBar: vi.fn(),
-  closeChild: vi.fn()
+  closeChild: vi.fn(),
+  dev: false
 }))
 vi.mock('electron', () => ({
   BrowserWindow: function (options: unknown) {
@@ -13,7 +14,13 @@ vi.mock('electron', () => ({
   },
   shell: { openExternal: vi.fn() }
 }))
-vi.mock('@electron-toolkit/utils', () => ({ is: { dev: false } }))
+vi.mock('@electron-toolkit/utils', () => ({
+  is: {
+    get dev() {
+      return mocks.dev
+    }
+  }
+}))
 vi.mock('../../app-icon', () => ({ appIcon: undefined }))
 vi.mock('../../theme', () => ({
   themeWindowBackground: () => '#fff',
@@ -25,11 +32,50 @@ vi.mock('../settings', () => ({ closeSettingsWindow: mocks.closeChild }))
 vi.mock('../logcat', () => ({ closeLogcatWindow: mocks.closeChild }))
 vi.mock('../report', () => ({ closeReportWindow: mocks.closeChild }))
 vi.mock('../wireless', () => ({ closeWirelessWindow: mocks.closeChild }))
-vi.mock('../../locale', () => ({ msg: () => '多会话设备' }))
+vi.mock('../../locale', () => ({
+  msg: () => '多会话设备',
+  onLocaleChange: () => () => {}
+}))
 
 const originalPlatform = process.platform
-beforeEach(() => vi.clearAllMocks())
-afterEach(() => Object.defineProperty(process, 'platform', { value: originalPlatform }))
+beforeEach(() => {
+  vi.clearAllMocks()
+  mocks.dev = false
+})
+afterEach(() => {
+  Object.defineProperty(process, 'platform', { value: originalPlatform })
+  vi.unstubAllEnvs()
+})
+
+/** dev 下建一次主窗，返回它加载的页面地址 */
+const loadURLInDev = async (): Promise<string> => {
+  mocks.dev = true
+  vi.stubEnv('ELECTRON_RENDERER_URL', 'http://localhost:1234')
+  const window = Object.assign(new EventEmitter(), {
+    webContents: { setWindowOpenHandler: vi.fn() },
+    loadURL: vi.fn<(url: string) => Promise<void>>(async () => undefined),
+    loadFile: vi.fn(async () => undefined),
+    isDestroyed: () => false,
+    show: vi.fn()
+  })
+  mocks.construct.mockReturnValue(window)
+  const { createMainWindow } = await import('..')
+  createMainWindow()
+  expect(window.loadFile).not.toHaveBeenCalled()
+  expect(window.loadURL).toHaveBeenCalledOnce()
+  return window.loadURL.mock.calls[0][0]
+}
+
+describe('dev 下主窗的页面地址', () => {
+  it('和其他窗口一样按页面名寻址，而不是 dev server 的根路径', async () => {
+    expect(await loadURLInDev()).toBe('http://localhost:1234/index.html')
+  })
+
+  it('落在 updates 域的可信页面名单里——主窗一挂载就会拉更新状态', async () => {
+    const { isTrustedUpdatePage } = await import('../../updates/details')
+    expect(isTrustedUpdatePage(await loadURLInDev())).toBe(true)
+  })
+})
 
 describe('主窗平台顶部配置', () => {
   it.each(['win32', 'darwin', 'linux'])('%s 保留对应平台窗口样式', async (platform) => {
