@@ -67,7 +67,9 @@ export function createMainWindow(): BrowserWindow {
   })
 
   if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
-    void window.loadURL(process.env['ELECTRON_RENDERER_URL'])
+    // 和其他窗口一样按页面名寻址：updates 域的页面守卫只认 <dev>/index.html，dev server
+    // 的根路径不在名单里——主窗一挂载就拉更新状态，走根路径会被拒
+    void window.loadURL(`${process.env['ELECTRON_RENDERER_URL']}/index.html`)
   } else {
     void window.loadFile(join(__dirname, '../renderer/index.html'))
   }
