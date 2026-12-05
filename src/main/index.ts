@@ -126,15 +126,20 @@ app.whenReady().then(() => {
   // 主题读盘；主进程可见文案与应用菜单依赖语言内存态；SDK 活动根在建窗前就绪（IPC 根解析
   // 不落到缺省）。三者 load 均不抛错，失败按缺省起步——详见各 store
   void Promise.all([restoreTheme(), restoreLocale(), restoreSdkSource()]).then(() => {
-    // 应用菜单整体跟随界面语言：语言恢复后装一次，之后切换语言由 locale 域监听重建
-    installApplicationMenu({
-      openSettings: () => {
-        void openSettingsWindow().catch((error: unknown) => console.warn('[settings]', error))
-      },
-      checkForUpdates: () => {
-        void checkForUpdates().catch((error: unknown) => console.warn('[updates]', error))
-      }
-    })
+    // 应用菜单整体跟随界面语言：语言恢复后装一次，之后切换语言由 locale 域监听重建。
+    // 菜单装不上也不能挡住建窗——出错时退回 Electron 默认菜单，窗口照建
+    try {
+      installApplicationMenu({
+        openSettings: () => {
+          void openSettingsWindow().catch((error: unknown) => console.warn('[settings]', error))
+        },
+        checkForUpdates: () => {
+          void checkForUpdates().catch((error: unknown) => console.warn('[updates]', error))
+        }
+      })
+    } catch (error) {
+      console.error('[menu]', error)
+    }
     createMainWindow()
   })
 })

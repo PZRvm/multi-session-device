@@ -29,7 +29,11 @@ const mocks = vi.hoisted(() => {
   }
 })
 vi.mock('electron', () => ({
-  app: { isPackaged: mocks.isPackaged },
+  app: {
+    get isPackaged() {
+      return mocks.isPackaged
+    }
+  },
   Menu: {
     setApplicationMenu: mocks.setApplicationMenu,
     buildFromTemplate: mocks.buildFromTemplate
@@ -88,6 +92,7 @@ describe('应用菜单安装', () => {
     vi.clearAllMocks()
     mocks.persistLocaleState.mockResolvedValue(undefined)
     mocks.setState('zh-CN')
+    mocks.isPackaged = true
     override('platform', 'darwin')
     override('arch', 'arm64')
     registerLocaleIpc()
@@ -139,6 +144,22 @@ describe('应用菜单安装', () => {
     unbind()
     await handlerOf(IPC_CHANNELS.localeSet)({}, 'en-US')
     expect(mocks.setApplicationMenu).toHaveBeenCalledTimes(1)
+  })
+
+  it('非打包态：不装「设置…」「检查更新」', () => {
+    mocks.isPackaged = false
+    unbind = installApplicationMenu(actions)
+    expect(labels()).toEqual(expect.arrayContaining(['关于多会话设备', '服务', '帮助']))
+    expect(labels()).not.toContain('设置…')
+    expect(labels()).not.toContain('检查更新')
+  })
+
+  it('非 arm64：不装「设置…」「检查更新」', () => {
+    override('arch', 'x64')
+    unbind = installApplicationMenu(actions)
+    expect(labels()).toEqual(expect.arrayContaining(['关于多会话设备', '服务', '帮助']))
+    expect(labels()).not.toContain('设置…')
+    expect(labels()).not.toContain('检查更新')
   })
 
   it('win32：装的是非 macOS 结构', () => {

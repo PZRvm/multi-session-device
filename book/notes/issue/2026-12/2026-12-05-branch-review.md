@@ -1,6 +1,6 @@
 ---
 description: 分支 fix/release-inputs-and-menu-i18n 三个提交的评审——无 P1；两项 P2（菜单字典与既有用词不一致、更新接口的页面守卫被放宽也没有测试能发现），七项 P3，附 20 个变异的存活情况与两轮评审的异同
-status: open
+status: resolved
 ---
 
 # 分支 fix/release-inputs-and-menu-i18n — 评审记录
@@ -57,3 +57,18 @@ status: open
 | 体验接缝 | 通过：混合语言边界、安装名与界面应用名的差异都已记录 |
 | 超出范围的改动 | 通过：三个提交各自与声明一致；书册文档属于 M 级回写 |
 | 分级偏低 | 通过：S / M / S 成立。`aeba347` 改的是主窗加载地址，守卫逻辑没动，不落入 always-L 清单 |
+
+## 处置（2026-12-05）
+
+九项全部处理，见[修复总结](../../summary/2026-12/2026-12-05-branch-review-fixes.md)与[修复计划](../../../plans/2026-12-05-branch-review-fixes.md)。
+
+- P2 菜单用词：zh-CN 的 `copy` 改回「复制」，zh-TW 的 `copy` 改「複製」、`undo` 改「撤銷」；新增用例把菜单与截图编辑器的同动作绑在一起。
+- P2 守卫缺测试：新增 `src/main/updates/__tests__/details.test.ts`，dev 与文件两种形态的正例加 19 条反例。守卫的判定逻辑没有动。变异复查里放宽守卫的三种改法都会变红。
+- P3 菜单安装先于建窗：安装包进 try/catch，出错打日志后照常建窗。
+- P3 监听器抛错：逐个 try/catch，广播与落盘不再被连累，有用例。
+- P3 dev 地址两套算法：新增 `rendererDevUrl`，八个加载点与守卫用同一个式子；守卫测试里有契约用例。
+- P3 发布输入不含 tsconfig：清单补 `tsconfig.json`、`tsconfig.node.json`、`tsconfig.web.json`（提交 `fe5117e`）。
+- P3 `licenses` 目录略宽：细化为 `licenses/multi-session-browser-MIT.txt`（同上）。
+- P3 非 macOS 退出项：补 `quitSimple` 给 linux，en-US 在三个平台都与 Electron 默认逐字相同，文档里那句不再过满。
+- P3 字典测试不校验繁体：新增字符级检查，清单由系统的简→繁转换推导；既有字典里 7 处繁体「占用」改成「佔用」。
+- 测试质量备注里的三处（点击 mock 共享、安装器无视打包态与架构、boot 恢复触发监听器）都补了用例。

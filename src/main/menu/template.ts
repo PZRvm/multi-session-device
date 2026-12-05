@@ -96,15 +96,23 @@ export function buildMenuTemplate(input: MenuTemplateInput): MenuItemConstructor
     ...(isMac ? macEditTail : otherEditTail)
   ]
 
+  // Window：两个平台的头两项相同；macOS 接分隔线和「前置全部窗口」，其余平台以「关闭」结尾
+  const macWindowTail: MenuItemConstructorOptions[] = [
+    SEPARATOR,
+    { role: 'front', label: copy.bringAllToFront }
+  ]
+  const otherWindowTail: MenuItemConstructorOptions[] = [{ role: 'close', label: copy.close }]
+
   const template: MenuItemConstructorOptions[] = []
   if (isMac) template.push({ role: 'appMenu', submenu: appMenu })
   template.push(
     {
       role: 'fileMenu',
       label: copy.file,
+      // 非 macOS 的 File 里只有退出：win32 是 Exit，linux 是 Quit（沿 Electron 默认）
       submenu: isMac
         ? [{ role: 'close', label: copy.closeWindow }]
-        : [{ role: 'quit', label: copy.exit }]
+        : [{ role: 'quit', label: platform === 'win32' ? copy.exit : copy.quitSimple }]
     },
     { role: 'editMenu', label: copy.edit, submenu: editMenu },
     {
@@ -125,18 +133,11 @@ export function buildMenuTemplate(input: MenuTemplateInput): MenuItemConstructor
     {
       role: 'windowMenu',
       label: copy.window,
-      submenu: isMac
-        ? [
-            { role: 'minimize', label: copy.minimize },
-            { role: 'zoom', label: copy.zoom },
-            SEPARATOR,
-            { role: 'front', label: copy.bringAllToFront }
-          ]
-        : [
-            { role: 'minimize', label: copy.minimize },
-            { role: 'zoom', label: copy.zoom },
-            { role: 'close', label: copy.close }
-          ]
+      submenu: [
+        { role: 'minimize', label: copy.minimize },
+        { role: 'zoom', label: copy.zoom },
+        ...(isMac ? macWindowTail : otherWindowTail)
+      ]
     },
     { role: 'help', label: copy.help, submenu: [] }
   )

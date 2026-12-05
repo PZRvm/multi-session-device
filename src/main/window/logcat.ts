@@ -6,6 +6,8 @@ import { appIcon } from '../app-icon'
 import { themeWindowBackground } from '../theme'
 import { getMainWindow } from './index'
 import { msg } from '../locale'
+import { rendererDevUrl } from '../rendererUrl'
+import { followLocaleTitle } from './localeTitle'
 
 interface LogcatSession {
   window: BrowserWindow | null
@@ -93,6 +95,7 @@ export function openLogcatWindow(deviceId?: string): Promise<void> {
     })
     session.window = window
     window.on('page-title-updated', (event) => event.preventDefault())
+    followLocaleTitle(window, 'logcatWindowTitle')
     window.on('closed', () => {
       settle()
       release()
@@ -119,7 +122,7 @@ export function openLogcatWindow(deviceId?: string): Promise<void> {
     const load =
       is.dev && process.env['ELECTRON_RENDERER_URL']
         ? window.loadURL(
-            `${process.env['ELECTRON_RENDERER_URL']}/logcat.html${deviceId ? `?device=${encodeURIComponent(deviceId)}` : ''}`
+            `${rendererDevUrl('logcat.html')}${deviceId ? `?device=${encodeURIComponent(deviceId)}` : ''}`
           )
         : window.loadFile(join(__dirname, '../renderer/logcat.html'), {
             query: deviceId ? { device: deviceId } : undefined

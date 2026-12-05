@@ -44,7 +44,7 @@ const labelsOf = (items: FlatItem[], into: string[] = []): string[] => {
   return into
 }
 
-const actions = { openSettings: vi.fn(), checkForUpdates: vi.fn() }
+const noop = { openSettings: (): void => {}, checkForUpdates: (): void => {} }
 const build = (overrides: Partial<MenuTemplateInput> = {}): MenuItemConstructorOptions[] =>
   buildMenuTemplate({
     locale: 'zh-CN',
@@ -52,7 +52,7 @@ const build = (overrides: Partial<MenuTemplateInput> = {}): MenuItemConstructorO
     arch: 'arm64',
     packaged: true,
     updateEntries: true,
-    actions,
+    actions: noop,
     ...overrides
   })
 
@@ -96,13 +96,20 @@ const MAC_ONLY_KEYS = [
   'bringAllToFront'
 ] as const
 
-/** 只在非 macOS 出现的键：File 里的退出、Window 里的关闭 */
-const OTHER_ONLY_KEYS = ['exit', 'close']
+/** 非 macOS 共有的键：Window 里的关闭 */
+const OTHER_ONLY_KEYS = ['close']
+/** 只在 win32 出现：File 里的 Exit */
+const WIN_ONLY_KEYS = ['exit']
+/** 只在 linux 出现：File 里的 Quit */
+const LINUX_ONLY_KEYS = ['quitSimple']
 
 const expectedLabels = (locale: (typeof SETTINGS_LOCALES)[number], platform: string): string[] => {
   const copy = MENU_COPY[locale]
   const name = MAIN_COPY[locale].appName
-  const skipped = platform === 'darwin' ? OTHER_ONLY_KEYS : MAC_ONLY_KEYS
+  const skipped =
+    platform === 'darwin'
+      ? [...OTHER_ONLY_KEYS, ...WIN_ONLY_KEYS, ...LINUX_ONLY_KEYS]
+      : [...MAC_ONLY_KEYS, ...(platform === 'win32' ? LINUX_ONLY_KEYS : WIN_ONLY_KEYS)]
   return Object.keys(copy)
     .filter((key) => !(skipped as readonly string[]).includes(key))
     .map((key) =>
@@ -139,6 +146,17 @@ describe('应用菜单模板：结构沿 Electron 默认菜单', () => {
     for (const platform of ['darwin', 'win32'] as const)
       for (const item of roleItems(flatten(build({ platform }))))
         expect(item.accelerator).toBeUndefined()
+  })
+
+  it.each([
+    ['win32', 'Exit'],
+    ['linux', 'Quit']
+  ] as const)('%s 的 File 菜单取对应平台的退出文案（en-US）', (platform, expected) => {
+    const fileMenu = flatten(build({ locale: 'en-US', platform }))[0]
+    expect(fileMenu.role).toBe('filemenu')
+    expect(fileMenu.submenu).toEqual([
+      { role: 'quit', label: expected, accelerator: undefined, type: undefined, submenu: undefined }
+    ])
   })
 
   it('Help 是空子菜单', () => {
@@ -183,7 +201,8 @@ describe('应用菜单模板：文案跟随界面语言', () => {
 
 describe('应用菜单模板：设置与检查更新两项', () => {
   it('条件全满足：紧跟在关于之后，快捷键与点击行为不变', () => {
-    const appMenu = flatten(build())[0].submenu ?? []
+    const actions = { openSettings: vi.fn(), checkForUpdates: vi.fn() }
+    const appMenu = flatten(build({ actions }))[0].submenu ?? []
     expect(appMenu.slice(0, 3).map((item) => item.role ?? item.label)).toEqual([
       'about',
       '设置…',

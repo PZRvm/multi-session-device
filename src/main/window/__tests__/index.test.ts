@@ -32,7 +32,10 @@ vi.mock('../settings', () => ({ closeSettingsWindow: mocks.closeChild }))
 vi.mock('../logcat', () => ({ closeLogcatWindow: mocks.closeChild }))
 vi.mock('../report', () => ({ closeReportWindow: mocks.closeChild }))
 vi.mock('../wireless', () => ({ closeWirelessWindow: mocks.closeChild }))
-vi.mock('../../locale', () => ({ msg: () => '多会话设备' }))
+vi.mock('../../locale', () => ({
+  msg: () => '多会话设备',
+  onLocaleChange: () => () => {}
+}))
 
 const originalPlatform = process.platform
 beforeEach(() => {

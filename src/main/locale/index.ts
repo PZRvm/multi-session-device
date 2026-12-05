@@ -35,9 +35,17 @@ export function onLocaleChange(listener: LocaleListener): () => void {
   }
 }
 
+/** 同步通知主进程内的消费方。某个监听器出错只打日志：后面的监听器、各窗广播与落盘照常——
+ *  内存态此时已经更新，不能因为一处原生界面重建失败就让整次切换半途而废 */
 function notifyLocaleChange(): void {
   const locale = getLocaleState()
-  for (const listener of listeners) listener(locale)
+  for (const listener of listeners) {
+    try {
+      listener(locale)
+    } catch (error) {
+      console.error('[locale]', error)
+    }
+  }
 }
 
 /** 语言变更推送：各窗 store 直写跟随（沿 theme:changed 先例）。含发起窗（直写幂等） */

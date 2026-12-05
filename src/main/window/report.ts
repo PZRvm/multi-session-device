@@ -6,6 +6,8 @@ import { appIcon } from '../app-icon'
 import { themeWindowBackground } from '../theme'
 import { getMainWindow } from './index'
 import { msg } from '../locale'
+import { rendererDevUrl } from '../rendererUrl'
+import { followLocaleTitle } from './localeTitle'
 
 interface ReportSession {
   window: BrowserWindow | null
@@ -94,6 +96,7 @@ export function openReportWindow(): Promise<void> {
     })
     session.window = window
     window.on('page-title-updated', (event) => event.preventDefault())
+    followLocaleTitle(window, 'reportWindowTitle')
     window.on('closed', () => {
       settle()
       release()
@@ -120,7 +123,7 @@ export function openReportWindow(): Promise<void> {
     timeout = setTimeout(() => fail(new Error(msg('wizardLoadTimeout'))), 15_000)
     const load =
       is.dev && process.env['ELECTRON_RENDERER_URL']
-        ? window.loadURL(`${process.env['ELECTRON_RENDERER_URL']}/report.html`)
+        ? window.loadURL(rendererDevUrl('report.html'))
         : window.loadFile(join(__dirname, '../renderer/report.html'))
     void load.catch(fail)
   } catch (error) {

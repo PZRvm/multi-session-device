@@ -4,6 +4,7 @@ import type { SettingsLocale } from './locale'
 // Electron 的默认标签是源码写死的英文，不随系统语言也不随界面语言，所以逐项自带 label。
 // zh-CN 为键集基准；zh-TW / en-US 用类型锁同型。{name} 由界面里的应用名（MAIN_COPY.appName）插值。
 // 简体、繁体用词取 macOS 系统菜单的用词（AppKit MenuCommands.loctable 等系统字符串表）；
+// 应用里已有叫法的动作沿用应用的叫法（复制、撤销，与截图编辑器、复制序列号一致）。
 // en-US 与 Electron 默认标签逐字相同。
 
 const zhCN = {
@@ -18,15 +19,17 @@ const zhCN = {
   file: '文件',
   /** macOS 的 File 里是「关闭窗口」 */
   closeWindow: '关闭窗口',
-  /** 非 macOS：File 里是退出，Window 里是关闭 */
+  /** win32 的 File 里是 Exit；Window 末项是关闭 */
   exit: '退出',
+  /** linux 的 File 里是 Quit */
+  quitSimple: '退出',
   close: '关闭',
   // ---- Edit ----
   edit: '编辑',
   undo: '撤销',
   redo: '重做',
   cut: '剪切',
-  copy: '拷贝',
+  copy: '复制',
   paste: '粘贴',
   delete: '删除',
   selectAll: '全选',
@@ -70,12 +73,13 @@ const zhTW: MenuCopy = {
   file: '檔案',
   closeWindow: '關閉視窗',
   exit: '結束',
+  quitSimple: '結束',
   close: '關閉',
   edit: '編輯',
-  undo: '還原',
+  undo: '撤銷',
   redo: '重做',
   cut: '剪下',
-  copy: '拷貝',
+  copy: '複製',
   paste: '貼上',
   delete: '刪除',
   selectAll: '全選',
@@ -113,6 +117,7 @@ const enUS: MenuCopy = {
   file: 'File',
   closeWindow: 'Close Window',
   exit: 'Exit',
+  quitSimple: 'Quit',
   close: 'Close',
   edit: 'Edit',
   undo: 'Undo',

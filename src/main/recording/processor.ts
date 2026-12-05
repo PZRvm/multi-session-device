@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { BrowserWindow, ipcMain } from 'electron'
 import { is } from '@electron-toolkit/utils'
 import { IPC_CHANNELS } from '@shared/ipc-channels'
+import { rendererDevUrl } from '../rendererUrl'
 import type {
   ProcessorAuth,
   ProcessorFrame,
@@ -254,7 +255,7 @@ export const processVideo = async (
   })
   const loading =
     is.dev && process.env.ELECTRON_RENDERER_URL
-      ? window.loadURL(`${process.env.ELECTRON_RENDERER_URL}/recording-processor.html`)
+      ? window.loadURL(rendererDevUrl('recording-processor.html'))
       : window.loadFile(join(__dirname, '../renderer/recording-processor.html'))
   void loading.catch(reject)
   try {

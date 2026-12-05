@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { IPC_CHANNELS } from '@shared/ipc-channels'
 
 const mocks = vi.hoisted(() => {
@@ -53,6 +53,38 @@ describe('locale 域主进程接线', () => {
   it('restoreLocale 只读盘恢复内存态（无建窗副作用）', async () => {
     await restoreLocale()
     expect(mocks.loadLocaleState).toHaveBeenCalledTimes(1)
+  })
+
+  it('boot 恢复不触发主进程监听——消费方在恢复之后装第一次', async () => {
+    const listener = vi.fn()
+    const unbind = onLocaleChange(listener)
+    await restoreLocale()
+    expect(listener).not.toHaveBeenCalled()
+    unbind()
+  })
+
+  it('主进程监听：某个监听器抛错不影响其他监听器、广播与落盘', async () => {
+    mocks.getLocaleState.mockReturnValue('zh-TW')
+    const later = vi.fn()
+    const unbindBroken = onLocaleChange(() => {
+      throw new Error('菜单重建失败')
+    })
+    const unbindLater = onLocaleChange(later)
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    onTestFinished(() => {
+      error.mockRestore()
+      unbindBroken()
+      unbindLater()
+    })
+    await handlerOf(IPC_CHANNELS.localeSet)({}, 'zh-TW')
+    expect(error).toHaveBeenCalledWith('[locale]', expect.any(Error))
+    expect(later).toHaveBeenCalledWith('zh-TW')
+    for (const window of mocks.windows) {
+      expect(window.webContents.send).toHaveBeenCalledWith(IPC_CHANNELS.localeChanged, {
+        locale: 'zh-TW'
+      })
+    }
+    expect(mocks.persistLocaleState).toHaveBeenCalledTimes(1)
   })
 
   it('注册 locale:set（handle）与 locale:get-sync（on + returnValue）', () => {

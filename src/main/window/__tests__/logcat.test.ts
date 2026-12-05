@@ -18,7 +18,10 @@ vi.mock('electron', () => ({
 vi.mock('@electron-toolkit/utils', () => ({ is: { dev: true } }))
 vi.mock('../../app-icon', () => ({ appIcon: undefined }))
 vi.mock('../../theme', () => ({ themeWindowBackground: () => '#fff' }))
-vi.mock('../../locale', () => ({ msg: (key: string) => key }))
+vi.mock('../../locale', () => ({
+  msg: (key: string) => key,
+  onLocaleChange: () => () => {}
+}))
 vi.mock('..', () => ({ getMainWindow: () => mocks.main }))
 
 /** 主窗替身：外框/内容宽可分别设置（模拟 Windows 帧差） */

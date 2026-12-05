@@ -105,7 +105,7 @@ description: Master index of the book — the map of every document. Regenerate 
 
 ### notes/issue/
 
-**Open (54)**
+**Open (51)**
 
 - [2026-10-06-向导独立窗口-review.md](notes/issue/2026-10-06-向导独立窗口-review.md) — 向导独立窗口分支（5 提交）的 code review 发现——两处注释腐化、span 嵌 h3 不合法、dead CSS、非 darwin 标题双显与两条备查信息
 - [2026-10-04-messageport-bridge-no-delivery.md](notes/issue/2026-10/2026-10-04-messageport-bridge-no-delivery.md) — MessagePortMain 经 contextBridge 回传后 port 对象可达但不投递消息——视频包通道退回 webContents.send（每帧拷贝），产品化时可再评估
@@ -154,15 +154,12 @@ description: Master index of the book — the map of every document. Regenerate 
 - [2026-11-10-screen-runtime-followups.md](notes/issue/2026-11/2026-11-10-screen-runtime-followups.md) — 模拟器失效显示条目、真机重复 scrcpy 会话与安装版缺少投屏诊断日志仍需现场验证
 - [2026-11-10-wireless-robustness-hardware-validation.md](notes/issue/2026-11/2026-11-10-wireless-robustness-hardware-validation.md) — 无线健壮性三项修复的真机整链路验收待执行；dev 实例在 agent 派生环境启动挂起待查明
 - [2026-12-02-AppLogcat自动隐藏用例偶发失败.md](notes/issue/2026-12/2026-12-02-AppLogcat自动隐藏用例偶发失败.md) — App.logcat.test.tsx 的「dock 展开后窗口收窄到不足时自动隐藏，回宽恢复」在全仓并行跑时失败一次（当时另有 Electron 核验台占用 CPU），单文件跑与全仓复跑都通过
-- [2026-12-02-wizard-window-title-not-localized.md](notes/issue/2026-12/2026-12-02-wizard-window-title-not-localized.md) — 向导窗口的原生标题被 wizard.html 写死的中文标题覆盖，English 和繁體中文界面下 Mission Control 与窗口菜单仍显示「新建设备」
 - [2026-12-02-编辑器缩放无提示与回正.md](notes/issue/2026-12/2026-12-02-编辑器缩放无提示与回正.md) — 图片编辑器的滚轮缩放没有任何界面提示，放大再缩小也回不到恰好 100%（0.9 × 1.1 = 0.99）
 - [2026-12-02-编辑器触控板缩放粒度.md](notes/issue/2026-12/2026-12-02-编辑器触控板缩放粒度.md) — 图片编辑器的滚轮缩放对每个事件固定乘 ×1.1 或 ×0.9，不看位移大小；触控板捏合或 ⌘+触控板滚动的连续小位移事件一下就到上下限
 - [2026-12-02-编辑窗最小宽度边界.md](notes/issue/2026-12/2026-12-02-编辑窗最小宽度边界.md) — 图片编辑窗最小宽度 960px，在比它窄的工作区或分屏半屏里会比可用区宽；窗口被压到最小宽度以下时反馈文本先截断，再窄产出钮被挤出
-- [2026-12-05-branch-review.md](notes/issue/2026-12/2026-12-05-branch-review.md) — 分支 fix/release-inputs-and-menu-i18n 三个提交的评审——无 P1；两项 P2（菜单字典与既有用词不一致、更新接口的页面守卫被放宽也没有测试能发现），七项 P3，附 20 个变异的存活情况与两轮评审的异同
 - [2026-12-05-menu-bar-i18n-review.md](notes/issue/2026-12/2026-12-05-menu-bar-i18n-review.md) — 应用菜单栏跟随界面语言（M 级）的 Phase 5 评审——无 P1/P2；两项 P3（窗口菜单两个分支重复两行、解绑函数生产代码未用），Windows 分支未实测与独立身份启动的退出行为记为备查
-- [2026-12-05-open-window-titles-keep-old-locale.md](notes/issue/2026-12/2026-12-05-open-window-titles-keep-old-locale.md) — 切换界面语言后已打开窗口的原生标题停在旧语言——各窗口标题只在建窗时取词，窗口菜单里会混出两种语言
 
-**Resolved (88)**
+**Resolved (91)**
 
 - [2026-10-10-styled-refactor-review.md](notes/issue/2026-10-10-styled-refactor-review.md) — styled 单 Wrapper 重排过程中发现的既有问题——发丝线隐式 DOM 契约、选中态状态点对比度、重复 CSS 与死钩子等（只记录，未修复）
 - [2026-10-01-book-infra-scripts-missing.md](notes/issue/2026-10/2026-10-01-book-infra-scripts-missing.md) — workflow/git-workflow 引用的 book:index、check-commit-message.mjs、.githooks、git-policy.yml 在本仓库均不存在，规则与基建脱节
@@ -250,7 +247,10 @@ description: Master index of the book — the map of every document. Regenerate 
 - [2026-11-05-wireless-recovery-code-review.md](notes/issue/2026-11/2026-11-05-wireless-recovery-code-review.md) — 无线修复复审的三项 P2 已按用户授权修复，截图门、日志失败壳与并发诊断均有失败回归转绿记录
 - [2026-11-09-post-delivery-review-round.md](notes/issue/2026-11/2026-11-09-post-delivery-review-round.md) — 休眠交付后六轮追加提交（GPU 默认/缺陷修复/Popover UI×4）的结构化代码评审：发现 7 项记录待办，无阻断性缺陷
 - [2026-11-23-app-update-code-review.md](notes/issue/2026-11/2026-11-23-app-update-code-review.md) — 应用内更新审查发现 Mac 退出折返后跳过取消，以及候选换版时下载进度卡住
+- [2026-12-02-wizard-window-title-not-localized.md](notes/issue/2026-12/2026-12-02-wizard-window-title-not-localized.md) — 向导窗口的原生标题被 wizard.html 写死的中文标题覆盖，English 和繁體中文界面下 Mission Control 与窗口菜单仍显示「新建设备」
 - [2026-12-02-截图编辑窗页面放大裁掉导出按钮.md](notes/issue/2026-12/2026-12-02-截图编辑窗页面放大裁掉导出按钮.md) — macOS 截图编辑窗缩到 750 后，页面放大一档会裁掉复制和下载按钮
+- [2026-12-05-branch-review.md](notes/issue/2026-12/2026-12-05-branch-review.md) — 分支 fix/release-inputs-and-menu-i18n 三个提交的评审——无 P1；两项 P2（菜单字典与既有用词不一致、更新接口的页面守卫被放宽也没有测试能发现），七项 P3，附 20 个变异的存活情况与两轮评审的异同
+- [2026-12-05-open-window-titles-keep-old-locale.md](notes/issue/2026-12/2026-12-05-open-window-titles-keep-old-locale.md) — 切换界面语言后已打开窗口的原生标题停在旧语言——各窗口标题只在建窗时取词，窗口菜单里会混出两种语言
 - [2026-12-05-release-inputs-paths-too-broad.md](notes/issue/2026-12/2026-12-05-release-inputs-paths-too-broad.md) — release-kit.config.json 的 releaseInputs.paths 把整个 scripts 目录和 LICENSE 算作打包输入，纯书册工具的改动也会触发“版本已被使用”的报错
 
 ### notes/learn/
@@ -377,8 +377,10 @@ description: Master index of the book — the map of every document. Regenerate 
 - [2026-12-04-electron-sparkle-ci-adhoc-signing.md](notes/learn/2026-12/2026-12-04-electron-sparkle-ci-adhoc-signing.md) — 记录 electron-builder 在 PR 触发 CI 中跳过 macOS ad-hoc 签名的条件与 electron-sparkle 作为 devDependencies 的边界约束
 - [2026-12-05-accessibility-menu-bar-acceptance.md](notes/learn/2026-12/2026-12-05-accessibility-menu-bar-acceptance.md) — 验收 macOS 菜单栏用辅助功能接口按顶层菜单整批读——逐项读取要十几秒会跨过状态切换，真实点击可以验证菜单项接线
 - [2026-12-05-electron-default-menu-labels.md](notes/learn/2026-12/2026-12-05-electron-default-menu-labels.md) — Electron 默认菜单的标签是源码写死的英文、不随系统语言；本地化要给每个 role 项补 label，应用菜单标题和应用名各有来源，macOS 还会补系统语言的菜单项
+- [2026-12-05-mutation-check-finds-test-gaps.md](notes/learn/2026-12/2026-12-05-mutation-check-finds-test-gaps.md) — 评审时做变异检查能找出读代码看不出的测试缺口——被 mock 掉的守卫、只查键齐不查内容的字典测试最容易让变异存活
 - [2026-12-05-publish-path-needs-injected-test.md](notes/learn/2026-12/2026-12-05-publish-path-needs-injected-test.md) — 发布演练只覆盖到校验和为止，发布命令本身要有不依赖真实发布的测试；kit 1.2.0 的 erk publish 因此带着错误被发了出去
 - [2026-12-05-reusable-workflow-command-prefixes.md](notes/learn/2026-12/2026-12-05-reusable-workflow-command-prefixes.md) — 给 electron-release-kit 的可复用工作流传构建期开关与环境变量的做法，以及 GitHub Actions 任务级 if 不能引用 matrix 的限制
+- [2026-12-05-zh-hant-content-check.md](notes/learn/2026-12/2026-12-05-zh-hant-content-check.md) — 查繁体文案里的简体混入，用系统自带的简→繁转换对整个汉字区逐字推导清单，比用语料统计或手列都可靠
 
 ### notes/summary/2026-10/
 
@@ -434,6 +436,7 @@ description: Master index of the book — the map of every document. Regenerate 
 
 - [2026-12-02-screenshot-editor-toolbar-zoom.md](notes/summary/2026-12/2026-12-02-screenshot-editor-toolbar-zoom.md) — 图片编辑器顶部工具条改为不换行并把窗口最小宽度放到 960px；画布支持 Ctrl/⌘+滚轮缩放；导出改为按视口整数尺寸出图，修掉少 1px
 - [2026-12-04-electron-sparkle-migration.md](notes/summary/2026-12/2026-12-04-electron-sparkle-migration.md) — 将 macOS Sparkle 更新迁移至 electron-sparkle（标准更新窗口与官方工具），保留主进程安装门禁并适配 CI 流程
+- [2026-12-05-branch-review-fixes.md](notes/summary/2026-12/2026-12-05-branch-review-fixes.md) — 修复分支评审发现的九项问题与「切换语言后窗口标题不更新」——菜单用词改回应用叫法，守卫与繁体内容有了能变红的测试，dev 页面地址统一算法，菜单安装与语言监听加了隔离，七扇窗口的标题跟随语言
 - [2026-12-05-electron-release-kit-migration.md](notes/summary/2026-12/2026-12-05-electron-release-kit-migration.md) — 把版本门禁、打包、Sparkle 嵌入与签名、附件校验和原子发布迁移到 electron-release-kit，保留自持原生桥、主进程安装许可与 asar 校验；本地验证结果与待办
 - [2026-12-05-menu-bar-i18n.md](notes/summary/2026-12/2026-12-05-menu-bar-i18n.md) — 应用菜单栏改为整体跟随界面语言——新增菜单字典与模板，启动时装一次、切换语言时重建；默认菜单项与快捷键不变，含真实 Electron 三语验收、未实测的 Windows 分支与系统绘制部分的边界
 
@@ -582,6 +585,7 @@ description: Master index of the book — the map of every document. Regenerate 
 - [2026-11-24-screen-privacy-hint.md](plans/2026-11-24-screen-privacy-hint.md) — 真机投屏读取前台安全窗口和可见安全键盘，提示用户在手机上完成操作
 - [2026-12-02-screenshot-editor-toolbar-zoom.md](plans/2026-12-02-screenshot-editor-toolbar-zoom.md) — 图片编辑器顶部工具条不再换行并放宽窗口最小宽度，画布支持 Ctrl/⌘+滚轮缩放
 - [2026-12-04-electron-sparkle-migration.md](plans/2026-12-04-electron-sparkle-migration.md) — 将 macOS Sparkle 更新迁移至 electron-sparkle（标准更新窗口与官方工具），并保留主进程安装授权及适配器 CI 流程
+- [2026-12-05-branch-review-fixes.md](plans/2026-12-05-branch-review-fixes.md) — 修复分支评审发现的九项问题与「切换语言后窗口标题不更新」——改字典用词、补守卫与繁体内容的测试、统一 dev 页面地址算法、给菜单安装和语言监听加隔离、让窗口标题跟随语言
 - [2026-12-05-electron-release-kit-migration.md](plans/2026-12-05-electron-release-kit-migration.md) — 把版本门禁、打包、Sparkle 嵌入与签名、附件校验和原子发布交给 electron-release-kit，项目只保留自持原生桥、主进程安装许可与 asar 校验
 - [2026-12-05-menu-bar-i18n.md](plans/2026-12-05-menu-bar-i18n.md) — 应用菜单栏整体跟随界面语言——新增 menu 字典与菜单模板，语言恢复后安装、切换时重建；默认菜单项、快捷键与「设置/检查更新」的出现条件保持不变
 - [README.md](plans/README.md) — Plans directory usage — implementation plans land here once the Phase 2 design is complete, with naming and the plan template
@@ -597,4 +601,4 @@ description: Master index of the book — the map of every document. Regenerate 
 
 - [windows-support.md](todos/windows-support.md) — Windows 支持的六份开发计划清单——每份做什么、解决什么问题
 
-<!-- 480 documents -->
+<!-- 484 documents -->
