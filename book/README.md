@@ -74,6 +74,7 @@ description: Master index of the book — the map of every document. Regenerate 
 - [ADR-007-emulator-hibernation-snapshot.md](docs/decisions/ADR-007-emulator-hibernation-snapshot.md) — 模拟器休眠采用官方命名快照 + 进程退出的适配边界，版本化清单落在 AVD 目录内，能力按平台独立门控
 - [ADR-008-app-update-engines.md](docs/decisions/ADR-008-app-update-engines.md) — 采用 Sparkle 与 NSIS 单独处理 Mac 和 Windows，主进程负责安装许可和设备状态保护
 - [ADR-009-electron-sparkle-standard-ui.md](docs/decisions/ADR-009-electron-sparkle-standard-ui.md) — 采用 electron-sparkle 提供 Sparkle 框架与签名 CLI，保留自持原生桥接入标准更新窗口并维持主进程安装门禁
+- [ADR-010-release-pipeline-electron-release-kit.md](docs/decisions/ADR-010-release-pipeline-electron-release-kit.md) — 发布链交给 electron-release-kit（版本门禁、打包、Sparkle 嵌入与签名、附件校验、原子发布），项目保留自持原生桥、主进程安装许可与 asar 校验
 - [README.md](docs/decisions/README.md) — How to write an ADR here — sections, naming, numbering, and when a decision needs a record
 
 ### docs/poc/
@@ -104,7 +105,7 @@ description: Master index of the book — the map of every document. Regenerate 
 
 ### notes/issue/
 
-**Open (51)**
+**Open (52)**
 
 - [2026-10-06-向导独立窗口-review.md](notes/issue/2026-10-06-向导独立窗口-review.md) — 向导独立窗口分支（5 提交）的 code review 发现——两处注释腐化、span 嵌 h3 不合法、dead CSS、非 darwin 标题双显与两条备查信息
 - [2026-10-04-messageport-bridge-no-delivery.md](notes/issue/2026-10/2026-10-04-messageport-bridge-no-delivery.md) — MessagePortMain 经 contextBridge 回传后 port 对象可达但不投递消息——视频包通道退回 webContents.send（每帧拷贝），产品化时可再评估
@@ -157,6 +158,7 @@ description: Master index of the book — the map of every document. Regenerate 
 - [2026-12-02-编辑器缩放无提示与回正.md](notes/issue/2026-12/2026-12-02-编辑器缩放无提示与回正.md) — 图片编辑器的滚轮缩放没有任何界面提示，放大再缩小也回不到恰好 100%（0.9 × 1.1 = 0.99）
 - [2026-12-02-编辑器触控板缩放粒度.md](notes/issue/2026-12/2026-12-02-编辑器触控板缩放粒度.md) — 图片编辑器的滚轮缩放对每个事件固定乘 ×1.1 或 ×0.9，不看位移大小；触控板捏合或 ⌘+触控板滚动的连续小位移事件一下就到上下限
 - [2026-12-02-编辑窗最小宽度边界.md](notes/issue/2026-12/2026-12-02-编辑窗最小宽度边界.md) — 图片编辑窗最小宽度 960px，在比它窄的工作区或分屏半屏里会比可用区宽；窗口被压到最小宽度以下时反馈文本先截断，再窄产出钮被挤出
+- [2026-12-05-release-inputs-paths-too-broad.md](notes/issue/2026-12/2026-12-05-release-inputs-paths-too-broad.md) — release-kit.config.json 的 releaseInputs.paths 把整个 scripts 目录和 LICENSE 算作打包输入，纯书册工具的改动也会触发“版本已被使用”的报错
 
 **Resolved (87)**
 
@@ -370,6 +372,7 @@ description: Master index of the book — the map of every document. Regenerate 
 - [2026-12-02-konva导出尺寸取整.md](notes/learn/2026-12/2026-12-02-konva导出尺寸取整.md) — Konva toDataURL 的位图尺寸是 floor(逻辑宽 × pixelRatio)，用「显示宽 × 1/scale」还原原图像素会在比例非二进制小数时少 1px；导出时把 Stage 归 1 倍、传整数尺寸和 pixelRatio 1
 - [2026-12-02-滚动容器居中溢出.md](notes/learn/2026-12/2026-12-02-滚动容器居中溢出.md) — 用 align-items/justify-content: center 居中的滚动容器，内容超出后起点侧滚不到；改 safe center
 - [2026-12-04-electron-sparkle-ci-adhoc-signing.md](notes/learn/2026-12/2026-12-04-electron-sparkle-ci-adhoc-signing.md) — 记录 electron-builder 在 PR 触发 CI 中跳过 macOS ad-hoc 签名的条件与 electron-sparkle 作为 devDependencies 的边界约束
+- [2026-12-05-reusable-workflow-command-prefixes.md](notes/learn/2026-12/2026-12-05-reusable-workflow-command-prefixes.md) — 给 electron-release-kit 的可复用工作流传构建期开关与环境变量的做法，以及 GitHub Actions 任务级 if 不能引用 matrix 的限制
 
 ### notes/summary/2026-10/
 
@@ -425,6 +428,7 @@ description: Master index of the book — the map of every document. Regenerate 
 
 - [2026-12-02-screenshot-editor-toolbar-zoom.md](notes/summary/2026-12/2026-12-02-screenshot-editor-toolbar-zoom.md) — 图片编辑器顶部工具条改为不换行并把窗口最小宽度放到 960px；画布支持 Ctrl/⌘+滚轮缩放；导出改为按视口整数尺寸出图，修掉少 1px
 - [2026-12-04-electron-sparkle-migration.md](notes/summary/2026-12/2026-12-04-electron-sparkle-migration.md) — 将 macOS Sparkle 更新迁移至 electron-sparkle（标准更新窗口与官方工具），保留主进程安装门禁并适配 CI 流程
+- [2026-12-05-electron-release-kit-migration.md](notes/summary/2026-12/2026-12-05-electron-release-kit-migration.md) — 把版本门禁、打包、Sparkle 嵌入与签名、附件校验和原子发布迁移到 electron-release-kit，保留自持原生桥、主进程安装许可与 asar 校验；本地验证结果与待办
 
 ### notes/task/
 
@@ -571,6 +575,7 @@ description: Master index of the book — the map of every document. Regenerate 
 - [2026-11-24-screen-privacy-hint.md](plans/2026-11-24-screen-privacy-hint.md) — 真机投屏读取前台安全窗口和可见安全键盘，提示用户在手机上完成操作
 - [2026-12-02-screenshot-editor-toolbar-zoom.md](plans/2026-12-02-screenshot-editor-toolbar-zoom.md) — 图片编辑器顶部工具条不再换行并放宽窗口最小宽度，画布支持 Ctrl/⌘+滚轮缩放
 - [2026-12-04-electron-sparkle-migration.md](plans/2026-12-04-electron-sparkle-migration.md) — 将 macOS Sparkle 更新迁移至 electron-sparkle（标准更新窗口与官方工具），并保留主进程安装授权及适配器 CI 流程
+- [2026-12-05-electron-release-kit-migration.md](plans/2026-12-05-electron-release-kit-migration.md) — 把版本门禁、打包、Sparkle 嵌入与签名、附件校验和原子发布交给 electron-release-kit，项目只保留自持原生桥、主进程安装许可与 asar 校验
 - [README.md](plans/README.md) — Plans directory usage — implementation plans land here once the Phase 2 design is complete, with naming and the plan template
 
 ### think-report/
@@ -584,4 +589,4 @@ description: Master index of the book — the map of every document. Regenerate 
 
 - [windows-support.md](todos/windows-support.md) — Windows 支持的六份开发计划清单——每份做什么、解决什么问题
 
-<!-- 467 documents -->
+<!-- 472 documents -->

@@ -19,7 +19,7 @@
 
 ## 应用内更新
 
-更新控制器、Sparkle 原生桥接和部分构建工具改编自 [多会话测试浏览器](https://github.com/PZRvm/multi-session-browser/tree/ccf53f0)，按 [MIT 许可证](licenses/multi-session-browser-MIT.txt) 分发。启用更新的 Mac 安装包包含 [Sparkle 2.10.1](https://github.com/sparkle-project/Sparkle/releases/tag/2.10.1) 及其随包许可证。
+更新控制器与 Sparkle 原生桥接改编自 [多会话测试浏览器](https://github.com/PZRvm/multi-session-browser/tree/ccf53f0)，按 [MIT 许可证](licenses/multi-session-browser-MIT.txt) 分发。打包、签名与发布流程使用 [electron-release-kit](https://github.com/PZRvm/electron-release-kit)（MIT 许可证），它只在开发和 CI 中运行，不随应用分发。Mac 安装包包含 [Sparkle 2.10.1](https://github.com/sparkle-project/Sparkle/releases/tag/2.10.1) 及其随包许可证（`Contents/Resources/sparkle/LICENSE`）。
 
 ## 外观切换图标
 
