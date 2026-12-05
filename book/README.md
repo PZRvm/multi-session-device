@@ -439,6 +439,7 @@ description: Master index of the book — the map of every document. Regenerate 
 - [2026-12-05-branch-review-fixes.md](notes/summary/2026-12/2026-12-05-branch-review-fixes.md) — 修复分支评审发现的九项问题与「切换语言后窗口标题不更新」——菜单用词改回应用叫法，守卫与繁体内容有了能变红的测试，dev 页面地址统一算法，菜单安装与语言监听加了隔离，七扇窗口的标题跟随语言
 - [2026-12-05-electron-release-kit-migration.md](notes/summary/2026-12/2026-12-05-electron-release-kit-migration.md) — 把版本门禁、打包、Sparkle 嵌入与签名、附件校验和原子发布迁移到 electron-release-kit，保留自持原生桥、主进程安装许可与 asar 校验；本地验证结果与待办
 - [2026-12-05-menu-bar-i18n.md](notes/summary/2026-12/2026-12-05-menu-bar-i18n.md) — 应用菜单栏改为整体跟随界面语言——新增菜单字典与模板，启动时装一次、切换语言时重建；默认菜单项与快捷键不变，含真实 Electron 三语验收、未实测的 Windows 分支与系统绘制部分的边界
+- [2026-12-06-release-1.0.6.md](notes/summary/2026-12/2026-12-06-release-1.0.6.md) — v1.0.6 的发布经过——dev 上演练通过后经 PR #16 合并 main 触发发布，从外部核对标签、附件、校验和与更新包签名，维护者用已安装的 1.0.5 完成真实升级
 
 ### notes/task/
 
@@ -601,4 +602,4 @@ description: Master index of the book — the map of every document. Regenerate 
 
 - [windows-support.md](todos/windows-support.md) — Windows 支持的六份开发计划清单——每份做什么、解决什么问题
 
-<!-- 484 documents -->
+<!-- 485 documents -->
