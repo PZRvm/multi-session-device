@@ -105,7 +105,7 @@ description: Master index of the book — the map of every document. Regenerate 
 
 ### notes/issue/
 
-**Open (53)**
+**Open (54)**
 
 - [2026-10-06-向导独立窗口-review.md](notes/issue/2026-10-06-向导独立窗口-review.md) — 向导独立窗口分支（5 提交）的 code review 发现——两处注释腐化、span 嵌 h3 不合法、dead CSS、非 darwin 标题双显与两条备查信息
 - [2026-10-04-messageport-bridge-no-delivery.md](notes/issue/2026-10/2026-10-04-messageport-bridge-no-delivery.md) — MessagePortMain 经 contextBridge 回传后 port 对象可达但不投递消息——视频包通道退回 webContents.send（每帧拷贝），产品化时可再评估
@@ -158,6 +158,7 @@ description: Master index of the book — the map of every document. Regenerate 
 - [2026-12-02-编辑器缩放无提示与回正.md](notes/issue/2026-12/2026-12-02-编辑器缩放无提示与回正.md) — 图片编辑器的滚轮缩放没有任何界面提示，放大再缩小也回不到恰好 100%（0.9 × 1.1 = 0.99）
 - [2026-12-02-编辑器触控板缩放粒度.md](notes/issue/2026-12/2026-12-02-编辑器触控板缩放粒度.md) — 图片编辑器的滚轮缩放对每个事件固定乘 ×1.1 或 ×0.9，不看位移大小；触控板捏合或 ⌘+触控板滚动的连续小位移事件一下就到上下限
 - [2026-12-02-编辑窗最小宽度边界.md](notes/issue/2026-12/2026-12-02-编辑窗最小宽度边界.md) — 图片编辑窗最小宽度 960px，在比它窄的工作区或分屏半屏里会比可用区宽；窗口被压到最小宽度以下时反馈文本先截断，再窄产出钮被挤出
+- [2026-12-05-branch-review.md](notes/issue/2026-12/2026-12-05-branch-review.md) — 分支 fix/release-inputs-and-menu-i18n 三个提交的评审——无 P1；两项 P2（菜单字典与既有用词不一致、更新接口的页面守卫被放宽也没有测试能发现），七项 P3，附 20 个变异的存活情况与两轮评审的异同
 - [2026-12-05-menu-bar-i18n-review.md](notes/issue/2026-12/2026-12-05-menu-bar-i18n-review.md) — 应用菜单栏跟随界面语言（M 级）的 Phase 5 评审——无 P1/P2；两项 P3（窗口菜单两个分支重复两行、解绑函数生产代码未用），Windows 分支未实测与独立身份启动的退出行为记为备查
 - [2026-12-05-open-window-titles-keep-old-locale.md](notes/issue/2026-12/2026-12-05-open-window-titles-keep-old-locale.md) — 切换界面语言后已打开窗口的原生标题停在旧语言——各窗口标题只在建窗时取词，窗口菜单里会混出两种语言
 
@@ -596,4 +597,4 @@ description: Master index of the book — the map of every document. Regenerate 
 
 - [windows-support.md](todos/windows-support.md) — Windows 支持的六份开发计划清单——每份做什么、解决什么问题
 
-<!-- 479 documents -->
+<!-- 480 documents -->
