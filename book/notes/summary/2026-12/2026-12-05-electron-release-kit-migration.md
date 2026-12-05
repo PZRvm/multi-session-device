@@ -34,10 +34,10 @@ ADR-009 之后发布链仍全部放在 `scripts/` 里：另一份正式打包配
 - **正式发布**（2026-12-05）：第一次发布在“发布”步骤失败，原因是 kit 1.2.0 的 `erk publish` 引用了未声明的 `targets`；版本门禁和两个构建成功，报错发生在调用 GitHub 之前，线上没有留下标签、草稿或 Release。kit 1.2.1 修正后 `dev` 升级依赖，重新合并 `dev → main`（#14），v1.0.5 发布成功并成为 Latest。教训见[演练覆盖不到发布命令](../../learn/2026-12/2026-12-05-publish-path-needs-injected-test.md)。
 - **发布后核对**：Latest 提供的两份更新清单都指向 1.0.5；按 appcast 地址下载的更新 ZIP 用正式公钥验签通过；`SHA256SUMS.txt` 的 7 行与 GitHub 报告的附件摘要逐项一致；Release 正文里的安装包清单只列 macOS Apple Silicon 与 Windows x64。
 
+- **真实升级**：v1.0.5 发布后，维护者用已安装的 1.0.4 检查更新并升级成功（2026-12-05）。不再使用的仓库变量 `ENABLE_STABLE_APP_UPDATES` 与迁移前的本地备份随后删除。
+
 ## 后续事项
 
-- 已安装的 1.0.4 能否沿原更新源升级，由维护者在装了 1.0.4 的机器上确认；这是唯一还没有验证的环节。
-- 仓库变量 `ENABLE_STABLE_APP_UPDATES` 已不再使用，可以删除。
 - 审查记录的一条待办：[releaseInputs.paths 范围过宽](../../issue/2026-12/2026-12-05-release-inputs-paths-too-broad.md)。
 
 [迁移计划](../../../plans/2026-12-05-electron-release-kit-migration.md) · [ADR-010](../../../docs/decisions/ADR-010-release-pipeline-electron-release-kit.md)
