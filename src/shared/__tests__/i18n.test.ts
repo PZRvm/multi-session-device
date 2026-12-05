@@ -5,6 +5,7 @@ import {
   format,
   isSettingsLocale,
   LANGUAGE_OPTIONS,
+  MENU_COPY,
   SETTINGS_COPY,
   SETTINGS_LOCALES
 } from '@shared/i18n'
@@ -76,6 +77,29 @@ describe('i18n 字典键齐性（每域三语同键闭集）', () => {
     for (const locale of SETTINGS_LOCALES)
       for (const key of Object.keys(base))
         expect(tokens(RECORDING_COPY[locale][key as keyof typeof base])).toBe(tokens(base[key]))
+  })
+
+  it('menu 域三语键全等且无空文案', () => {
+    const base = Object.keys(MENU_COPY['zh-CN']).sort()
+    expect(base.length).toBeGreaterThan(0)
+    for (const locale of SETTINGS_LOCALES) {
+      expect(Object.keys(MENU_COPY[locale]).sort()).toEqual(base)
+      expect(Object.values(MENU_COPY[locale]).every((text) => text.trim().length > 0)).toBe(true)
+    }
+  })
+
+  it('menu 域占位符三语一致，且只有关于/隐藏/退出带 {name}', () => {
+    const tokens = (text: string): string =>
+      [...text.matchAll(/\{(\w+)\}/g)]
+        .map((match) => match[1])
+        .sort()
+        .join(',')
+    const base = MENU_COPY['zh-CN']
+    for (const locale of SETTINGS_LOCALES)
+      for (const key of Object.keys(base))
+        expect(tokens(MENU_COPY[locale][key as keyof typeof base])).toBe(tokens(base[key]))
+    const withName = Object.keys(base).filter((key) => tokens(base[key as keyof typeof base]))
+    expect(withName.sort()).toEqual(['about', 'hide', 'quit'])
   })
 
   it('screenshotEditor 域三语键全等（含嵌套 tools/colors 组）且无空文案', () => {

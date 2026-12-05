@@ -25,7 +25,7 @@ vi.mock('../store', () => ({
   persistLocaleState: mocks.persistLocaleState
 }))
 
-import { registerLocaleIpc, restoreLocale } from '..'
+import { onLocaleChange, registerLocaleIpc, restoreLocale } from '..'
 
 type Handler = (...args: unknown[]) => unknown
 
@@ -88,6 +88,26 @@ describe('locale 域主进程接线', () => {
     expect(mocks.windows[0].webContents.send).toHaveBeenCalledWith(IPC_CHANNELS.localeChanged, {
       locale: 'zh-TW'
     })
+  })
+
+  it('主进程监听：set 合法时在广播之前收到新语言', async () => {
+    mocks.getLocaleState.mockReturnValue('zh-TW')
+    const order: string[] = []
+    const unbind = onLocaleChange((locale) => order.push(`listener:${locale}`))
+    mocks.windows[0].webContents.send.mockImplementationOnce(() => order.push('broadcast'))
+    await handlerOf(IPC_CHANNELS.localeSet)({}, 'zh-TW')
+    expect(order).toEqual(['listener:zh-TW', 'broadcast'])
+    unbind()
+  })
+
+  it('主进程监听：set 非法不触发；解绑后不再触发', async () => {
+    const listener = vi.fn()
+    const unbind = onLocaleChange(listener)
+    await expect(handlerOf(IPC_CHANNELS.localeSet)({}, 'fr-FR')).rejects.toThrow('非法的 locale')
+    expect(listener).not.toHaveBeenCalled()
+    unbind()
+    await handlerOf(IPC_CHANNELS.localeSet)({}, 'en-US')
+    expect(listener).not.toHaveBeenCalled()
   })
 
   it.each([undefined, null, '', 'fr-FR', 'ZH-cn', 1, {}, ['zh-CN']])(
