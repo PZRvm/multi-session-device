@@ -9,13 +9,13 @@
       "resources",
       "native",
       "build",
-      "scripts",
+      "licenses",
       "electron-builder.yml",
       "electron.vite.config.ts",
       "package.json",
       "package-lock.json",
       "release-kit.config.json",
-      "LICENSE"
+      "scripts/verify-packaged-asar.mjs"
     ]
   },
   "sparkle": {
