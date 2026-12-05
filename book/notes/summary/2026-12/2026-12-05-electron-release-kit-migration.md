@@ -31,7 +31,7 @@ ADR-009 之后发布链仍全部放在 `scripts/` 里：另一份正式打包配
 - **汇总校验**：macOS 真实产物加合成的 Windows 产物交给 `erk collect` 通过（7 个附件）；产物目录里多出一个 Intel 构建时被拒绝。
 - **GitHub 演练**（2026-12-05，`workflow_dispatch`，提交 `88c606a`）：只启动 `构建 mac-arm64` 与 `构建 win-x64` 两个构建任务；macOS 上测试 137 个文件、1,740 项通过；两个平台的 asar 校验钩子都执行；`collect` 汇总 7 个附件并生成 `SHA256SUMS.txt`。演练没有创建标签或 Release。
 - **演练产物核对**：appcast 的签名用仓库变量里的正式公钥验证通过，包内 `SUPublicEDKey` 与正式公钥一致；CI 打的 mac 包与线上 1.0.4 对比，`app.asar` 仍只有 `package.json` 一处不同，应用包的差异仍只在 Sparkle 框架内部与许可证位置；Windows `latest.yml` 指向 `multi-session-device-1.0.4-win-x64-setup.exe`，大小与 SHA-512 和安装包一致。
-- **正式发布**（2026-12-05）：第一次发布在“发布”步骤失败，原因是 kit 1.2.0 的 `erk publish` 引用了未声明的 `targets`；版本门禁和两个构建成功，报错发生在调用 GitHub 之前，线上没有留下标签、草稿或 Release。kit 1.2.1 修正后 `dev` 升级依赖，重新合并 `dev → main`（#14），v1.0.5 发布成功并成为 Latest。教训见[演练覆盖不到发布命令](../learn/2026-12/2026-12-05-publish-path-needs-injected-test.md)。
+- **正式发布**（2026-12-05）：第一次发布在“发布”步骤失败，原因是 kit 1.2.0 的 `erk publish` 引用了未声明的 `targets`；版本门禁和两个构建成功，报错发生在调用 GitHub 之前，线上没有留下标签、草稿或 Release。kit 1.2.1 修正后 `dev` 升级依赖，重新合并 `dev → main`（#14），v1.0.5 发布成功并成为 Latest。教训见[演练覆盖不到发布命令](../../learn/2026-12/2026-12-05-publish-path-needs-injected-test.md)。
 - **发布后核对**：Latest 提供的两份更新清单都指向 1.0.5；按 appcast 地址下载的更新 ZIP 用正式公钥验签通过；`SHA256SUMS.txt` 的 7 行与 GitHub 报告的附件摘要逐项一致；Release 正文里的安装包清单只列 macOS Apple Silicon 与 Windows x64。
 
 ## 后续事项
