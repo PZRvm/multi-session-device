@@ -76,7 +76,7 @@ status: in_progress
 - [x] Phase 5 & 6：代码审查（只记不改）与书册回写、索引刷新
 - [x] 发布 kit 1.2.0，定稿 `package-lock.json`
 - [x] 推送分支后跑 GitHub 演练（Windows 真实打包、正式密钥签发）
-- [ ] 维护者确认后：合入 `dev`、升版本号并合并 `dev → main` 的 PR
+- [x] 维护者确认后：合入 `dev`、升版本号并合并 `dev → main` 的 PR（#13、#14）
 - [ ] 正式发版后：用已安装的 1.0.4 验证真实升级
 
 ## 验收结果
@@ -87,5 +87,7 @@ status: in_progress
 - 与线上 1.0.4 正式包对比（本地包与 CI 包各比一次）：`app.asar` 的 6,880 个条目路径完全一致，除 `package.json` 外大小相同；`app.asar.unpacked/resources` 的 4 个文件哈希一致；应用包内的差异只在 Sparkle 框架内部（2.9.6 → 2.10.1）与许可证位置。
 - 汇总校验：macOS 真实产物加合成的 Windows 产物交给 `erk collect` 通过（7 个附件）；产物目录多出一个 Intel 构建时被拒绝。
 - GitHub 演练（2026-12-05，`workflow_dispatch`，提交 `88c606a`）：只启动 `构建 mac-arm64` 与 `构建 win-x64` 两个构建任务；macOS 上测试 137 个文件、1,740 项通过；两个平台的 asar 校验钩子都执行；`collect` 汇总 7 个附件并生成 `SHA256SUMS.txt`。下载产物核对：appcast 的签名用仓库变量里的正式公钥验证通过，包内 `SUPublicEDKey` 与正式公钥一致；Windows `latest.yml` 指向 `multi-session-device-1.0.4-win-x64-setup.exe`，大小与 SHA-512 和安装包一致。演练没有创建标签或 Release，v1.0.4 的附件与摘要不变。
-- 未验证：已安装的 1.0.4 的真实升级，等下一次正式发版。详见 [迁移总结](../notes/summary/2026-12/2026-12-05-electron-release-kit-migration.md)。
+- **正式发布**（2026-12-05）：第一次发布（提交 `445128a`，run 47487878977）在“发布”步骤失败——kit 1.2.0 的 `erk publish` 引用了未声明的 `targets`，在调用 GitHub 之前就报错，没有留下标签、草稿或 Release。kit 1.2.1 修正后（[kit PR #2](https://github.com/PZRvm/electron-release-kit/pull/2)），`dev` 升级依赖再合并一次（提交 `d0d2819`，run 47490185352），v1.0.5 发布成功并成为 Latest。
+- **发布后从外部核对**：Latest 提供的 `appcast-arm64.xml` 与 `latest.yml` 都指向 1.0.5；按 appcast 的地址下载更新 ZIP，EdDSA 签名用仓库变量里的正式公钥验证通过，包内 `SUPublicEDKey` 与之一致；`SHA256SUMS.txt` 的 7 行与 GitHub 报告的附件摘要逐项一致。
+- 未验证：已安装的 1.0.4 的真实升级，由维护者在装了 1.0.4 的机器上确认。详见 [迁移总结](../notes/summary/2026-12/2026-12-05-electron-release-kit-migration.md)。
 - Phase 5 审查记录一条待办：[releaseInputs.paths 范围过宽](../notes/issue/2026-12/2026-12-05-release-inputs-paths-too-broad.md)。

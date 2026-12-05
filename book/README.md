@@ -372,6 +372,7 @@ description: Master index of the book — the map of every document. Regenerate 
 - [2026-12-02-konva导出尺寸取整.md](notes/learn/2026-12/2026-12-02-konva导出尺寸取整.md) — Konva toDataURL 的位图尺寸是 floor(逻辑宽 × pixelRatio)，用「显示宽 × 1/scale」还原原图像素会在比例非二进制小数时少 1px；导出时把 Stage 归 1 倍、传整数尺寸和 pixelRatio 1
 - [2026-12-02-滚动容器居中溢出.md](notes/learn/2026-12/2026-12-02-滚动容器居中溢出.md) — 用 align-items/justify-content: center 居中的滚动容器，内容超出后起点侧滚不到；改 safe center
 - [2026-12-04-electron-sparkle-ci-adhoc-signing.md](notes/learn/2026-12/2026-12-04-electron-sparkle-ci-adhoc-signing.md) — 记录 electron-builder 在 PR 触发 CI 中跳过 macOS ad-hoc 签名的条件与 electron-sparkle 作为 devDependencies 的边界约束
+- [2026-12-05-publish-path-needs-injected-test.md](notes/learn/2026-12/2026-12-05-publish-path-needs-injected-test.md) — 发布演练只覆盖到校验和为止，发布命令本身要有不依赖真实发布的测试；kit 1.2.0 的 erk publish 因此带着错误被发了出去
 - [2026-12-05-reusable-workflow-command-prefixes.md](notes/learn/2026-12/2026-12-05-reusable-workflow-command-prefixes.md) — 给 electron-release-kit 的可复用工作流传构建期开关与环境变量的做法，以及 GitHub Actions 任务级 if 不能引用 matrix 的限制
 
 ### notes/summary/2026-10/
@@ -589,4 +590,4 @@ description: Master index of the book — the map of every document. Regenerate 
 
 - [windows-support.md](todos/windows-support.md) — Windows 支持的六份开发计划清单——每份做什么、解决什么问题
 
-<!-- 472 documents -->
+<!-- 473 documents -->
