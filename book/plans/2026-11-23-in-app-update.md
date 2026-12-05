@@ -22,7 +22,7 @@ status: in_progress
 | 主进程、IPC | [main/index.ts](../../src/main/index.ts)、[ipc/index.ts](../../src/main/ipc/index.ts)、[设置窗口归属](../../src/main/window/settings.ts)、[preload](../../src/preload/index.ts) | 安装授权与退出竞态，多窗口重复操作，错误或迟到事件推进状态。 |
 | 设备与数据 | [自有设备清理](../../src/main/devices/lifecycle.ts)、[写队列与配置事务](../../src/main/devices/persistence.ts)、[设备存储](../../src/main/store.ts)、[录制管理](../../src/main/recording/manager.ts) | 录制封装未完成，设备配置半写、AVD 休眠事务中断、重启中断共享 ADB。 |
 | 用户入口 | [板头](../../src/renderer/src/components/BoardHead.tsx)、[关于页](../../src/renderer/src/components/settings/PaneAbout.tsx)、[三语字典](../../src/shared/i18n) | 更新状态跨窗口不同步，窄板头占位，重复或失焦的原生确认。 |
-| 打包与发布 | [打包配置](../../electron-builder.yml)、[Mac 签名钩子](../../scripts/adhoc-sign-mac.cjs)、[发布工作流](../../.github/workflows/release.yml) | 当前只有 Preview，Mac 原生输入与参考 Electron 不同，CI 可能上传不完整的更新资产。 |
+| 打包与发布 | [打包配置](../../electron-builder.yml)、[Mac 签名钩子](https://github.com/PZRvm/multi-session-device/blob/c283f02ef677ab8dc8ecfa93e696e9176b24f490/scripts/adhoc-sign-mac.cjs)、[发布工作流](../../.github/workflows/release.yml) | 当前只有 Preview，Mac 原生输入与参考 Electron 不同，CI 可能上传不完整的更新资产。 |
 
 ## Phase 2 · 设计
 

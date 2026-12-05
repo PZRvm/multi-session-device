@@ -66,7 +66,7 @@ Installers are available for macOS on Apple Silicon and Windows on x64.
 Get the installer for your platform from [GitHub Releases](https://github.com/PZRvm/multi-session-device/releases/latest).
 
 - **macOS · Apple Silicon** — Open the `-mac-arm64.dmg` and drag the app to Applications.
-- **Windows · x64** — Run the `-windows-x64-setup.exe` installer.
+- **Windows · x64** — Run the `-win-x64-setup.exe` installer.
 
 Set up the Android SDK and system images as needed on first use.
 
@@ -118,7 +118,7 @@ npm run build:win
 
 Local macOS packages use ad-hoc signing with Apple notarization disabled. Dependency mirror settings are in [`.npmrc`](.npmrc).
 
-GitHub Actions builds, verifies, and publishes new versions after a same-repository `dev → main` pull request is merged. With stable updates enabled, macOS uses Sparkle and Windows uses electron-updater and NSIS. See the [release workflow](book/guidelines/git-workflow.md#installer-publication).
+GitHub Actions builds, verifies, and publishes new versions after a same-repository `dev → main` pull request is merged. [electron-release-kit](https://github.com/PZRvm/electron-release-kit) handles packaging and publishing: macOS uses Sparkle and Windows uses electron-updater and NSIS. See the [release workflow](book/guidelines/git-workflow.md#installer-publication).
 
 ### Project structure
 

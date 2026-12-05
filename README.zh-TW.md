@@ -66,7 +66,7 @@
 請從 [GitHub Releases](https://github.com/PZRvm/multi-session-device/releases/latest) 下載對應的安裝程式。
 
 - **macOS · Apple Silicon**。開啟 `-mac-arm64.dmg`，將應用程式拖曳至「應用程式」。
-- **Windows · x64**。執行 `-windows-x64-setup.exe`。
+- **Windows · x64**。執行 `-win-x64-setup.exe`。
 
 Android SDK 與系統映像檔會在首次使用時依需求準備。
 
@@ -118,7 +118,7 @@ npm run build:win
 
 本機 macOS 打包使用 ad-hoc 簽署，未啟用 Apple 公證。套件鏡像設定見 [`.npmrc`](.npmrc)。
 
-GitHub Actions 在同一儲存庫的 `dev → main` PR 合併後建置、驗證並發行新版本。啟用穩定版更新時，macOS 使用 Sparkle，Windows 使用 electron-updater 與 NSIS。詳見[發行流程](book/guidelines/git-workflow.md#installer-publication)。
+GitHub Actions 在同一儲存庫的 `dev → main` PR 合併後建置、驗證並發行新版本。打包與發行由 [electron-release-kit](https://github.com/PZRvm/electron-release-kit) 完成：macOS 使用 Sparkle，Windows 使用 electron-updater 與 NSIS。詳見[發行流程](book/guidelines/git-workflow.md#installer-publication)。
 
 ### 專案結構
 

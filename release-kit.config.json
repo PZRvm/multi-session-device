@@ -1,0 +1,27 @@
+{
+  "targets": ["mac-arm64", "win-x64"],
+  "releaseNotes": {
+    "file": ".github/release-notes/v<version>.md"
+  },
+  "releaseInputs": {
+    "paths": [
+      "src",
+      "resources",
+      "native",
+      "build",
+      "scripts",
+      "electron-builder.yml",
+      "electron.vite.config.ts",
+      "package.json",
+      "package-lock.json",
+      "release-kit.config.json",
+      "LICENSE"
+    ]
+  },
+  "sparkle": {
+    "bridge": "native/sparkle/bridge.m",
+    "headers": {
+      "sha256": "61069dec76ed8d1c10ab6825b194bdf5a19b653286a7c2684b09c62681427446"
+    }
+  }
+}

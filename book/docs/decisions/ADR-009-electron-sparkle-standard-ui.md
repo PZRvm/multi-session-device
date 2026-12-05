@@ -6,6 +6,8 @@ description: 采用 electron-sparkle 提供 Sparkle 框架与签名 CLI，保留
 
 状态：采用，2026-12-04。前序框架决策见 [ADR-008](ADR-008-app-update-engines.md)。
 
+> 2026-12-05 补充：第 1、3 条里的打包与发布部分（`electron-sparkle` 依赖、`scripts/` 下的发布脚本、`build/sparkle/sdk.json`）已由 [ADR-010](ADR-010-release-pipeline-electron-release-kit.md) 取代；第 2 条的标准窗口与安装门禁继续有效。下文保留作出决定时的事实。
+
 ## 背景与问题
 
 此前项目在打包和生成 `appcast` 时手工下载 `Sparkle-2.10.1.tar.xz`、复制框架并通过 `codesign --force --deep --sign -` 整包重签，macOS 端则由自定义 HTML 子窗口呈现更新详情。随着 `electron-sparkle` 包发布以及兄弟项目 `multi-session-browser` 完成迁移，需要统一由 `electron-sparkle` 提供 Sparkle 框架（2.9.6）、第三方许可证和官方 `sign-update` 工具，并将 macOS 更新交互切换为 Sparkle 原生标准窗口（`SPUStandardUserDriver`）。

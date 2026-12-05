@@ -2,26 +2,15 @@ appId: com.foreunit.multi-session-device
 productName: 多开模拟器
 directories:
   buildResources: build
-# 打包进 asar 的只留运行所需：package.json、out/、生产 node_modules、resources/。
-# book/e2e/scripts 等纯仓库内容曾把 asar 撑到 69MB（含大量中文文件名）。
-# !**/.*/** 排除一切隐藏目录是关键：.zcode/.workbuddy 等会话状态目录在打包
-# 期间被工具实时写入，"先扫描后写入"的打包方式会因此错位整个 asar 内容区。
-afterPack: scripts/adhoc-sign-mac.cjs
+# 打包进 asar 的只留运行所需：package.json、out/、resources/，生产依赖由 electron-builder 自动添加。
+# 这也是历次正式包的内容。不再用排除列表：book/e2e 等仓库内容曾把 asar 撑到 69MB，
+# 会话工具实时写入隐藏目录曾让“先扫描后写入”的打包内容区错位（learn 2026-10-13）。
+# asar 校验挂在 afterPack 上：直接跑 electron-builder 与 erk build 都会执行（erk build 自动串接）。
+afterPack: ./scripts/verify-packaged-asar.mjs
 files:
-  - '!**/.vscode/*'
-  - '!src/*'
-  - '!electron.vite.config.{js,ts,mjs,cjs}'
-  - '!{.eslintcache,eslint.config.mjs,.prettierignore,.prettierrc.yaml,dev-app-update.yml,CHANGELOG.md,README.md}'
-  - '!{.env,.env.*,.npmrc,pnpm-lock.yaml}'
-  - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json}'
-  - '!book/**'
-  - '!e2e/**'
-  - '!scripts/**'
-  - '!{AGENTS.md,DESIGN.md,PRODUCT.md}'
-  - '!tsconfig.node.tsbuildinfo'
-  - '!vitest.config.ts'
-  - '!**/.*'
-  - '!**/.*/**'
+  - package.json
+  - out/**
+  - resources/**
 asarUnpack:
   - resources/**
 extraResources:
@@ -41,15 +30,20 @@ win:
   icon: build/icon.ico
   executableName: multi-session-device
 nsis:
-  artifactName: ${name}-${version}-setup.${ext}
+  # 安装包文件名约定由 electron-release-kit 统一：<name>-<version>-win-<arch>-setup.exe
+  artifactName: ${name}-${version}-win-${arch}-setup.${ext}
   shortcutName: ${productName}
   uninstallDisplayName: ${productName}
   createDesktopShortcut: always
 mac:
-  # 暂停证书签名；afterPack 保留无需钥匙串密码的 ad-hoc 签名。
-  identity: null
+  # 没有证书：做 ad-hoc 签名，由 electron-builder 在 afterPack 之后由内向外完成。
+  identity: '-'
+  hardenedRuntime: false
   icon: build/icon.icns
-  artifactName: ${name}-${version}-${arch}-mac.${ext}
+  target:
+    - dmg
+    - zip
+  artifactName: ${name}-${version}-mac-${arch}.${ext}
   entitlementsInherit: build/entitlements.mac.plist
   extendInfo:
     NSLocalNetworkUsageDescription: 用于发现、连接和投屏同一局域网内的 Android 测试设备。
@@ -59,7 +53,7 @@ mac:
     NSDownloadsFolderUsageDescription: Application requests access to the user's Downloads folder.
   notarize: false
 dmg:
-  artifactName: ${name}-${version}.${ext}
+  artifactName: ${name}-${version}-mac-${arch}.${ext}
 linux:
   icon: build/icon.png
   target:
@@ -71,6 +65,8 @@ linux:
 appImage:
   artifactName: ${name}-${version}.${ext}
 npmRebuild: false
+# Windows 的 electron-updater 读这里生成的 app-update.yml；发布目标见 release-kit.config.json 的 targets。
 publish:
-  provider: generic
-  url: https://example.com/auto-updates
+  provider: github
+  owner: PZRvm
+  repo: multi-session-device

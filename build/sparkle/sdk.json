@@ -1,7 +1,0 @@
-{
-  "sparkleProvider": "electron-sparkle",
-  "version": "2.9.6",
-  "electron": "39.8.10",
-  "deploymentTarget": "13.0",
-  "headersSha256": "61069dec76ed8d1c10ab6825b194bdf5a19b653286a7c2684b09c62681427446"
-}
