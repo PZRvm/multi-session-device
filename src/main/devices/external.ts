@@ -103,11 +103,17 @@ export const parseTrackDevices = (payload: string): TrackDeviceEntry[] => {
   return entries
 }
 
-/** track 条目 → 外部设备视图：emulator- 归 AVD 列表、adb- 是 mDNS 发现占位，均不入外部区 */
-export const toExternalDevices = (entries: TrackDeviceEntry[]): ExternalDevice[] =>
-  entries
-    .filter((entry) => !entry.serial.startsWith('emulator-') && !entry.serial.startsWith('adb-'))
-    .map((entry) => ({
+/** track 条目 → 外部设备视图：emulator- 归 AVD 列表、adb- 是 mDNS 发现占位，均不入外部区。
+ *  同帧重复 serial 保留首个（审计 2026-12-07 不变量 I6 防御）：重复 id 会让
+ *  devicesExternalReorder 的整单校验永久拒绝。adb server 正常不产重复帧，此为兜底 */
+export const toExternalDevices = (entries: TrackDeviceEntry[]): ExternalDevice[] => {
+  const seen = new Set<string>()
+  const devices: ExternalDevice[] = []
+  for (const entry of entries) {
+    if (entry.serial.startsWith('emulator-') || entry.serial.startsWith('adb-')) continue
+    if (seen.has(entry.serial)) continue
+    seen.add(entry.serial)
+    devices.push({
       id: entry.serial,
       serial: entry.serial,
       transport: entry.serial.includes(':') ? 'wireless' : 'usb',
@@ -118,7 +124,10 @@ export const toExternalDevices = (entries: TrackDeviceEntry[]): ExternalDevice[]
             ? 'unauthorized'
             : 'offline',
       model: entry.model
-    }))
+    })
+  }
+  return devices
+}
 
 // ---- 帧解析状态机（握手 OKAY/FAIL 一次；之后 hex4 + 载荷反复）----
 

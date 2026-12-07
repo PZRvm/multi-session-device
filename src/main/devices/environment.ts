@@ -13,7 +13,12 @@ import {
   type AdbExecutable
 } from '../emulator/adb'
 import { PortAllocator, tcpProbe } from '../emulator/ports'
-import { loadFrameKindIndex, type FrameKindIndex } from '../emulator/profileMetadata'
+import {
+  jarFingerprint,
+  loadFrameKindIndex,
+  sdklibJarPathFor,
+  type FrameKindIndex
+} from '../emulator/profileMetadata'
 import { javaHomeFor, resolveSdkRoot } from '../emulator/sdkSource'
 
 /** 底层错误自带建议从句的多语言标记（zh「请」/ zh-TW「請」/ en "please"） */
@@ -139,15 +144,25 @@ export const ports = new PortAllocator({
 })
 
 // ---- 画像外观索引（派生展示提示，不入盘）：SDK 缺失/解析失败收敛为空索引 ----
-let frameIndex: FrameKindIndex | null = null
+/** 缓存语义对齐 profilesCached（sdkIpcShared.ts:71-86）：键=根|JAR 指纹（mtime+size），
+ *  指纹变化（SDK 更新/来源切换换根）自动失效重建；TTL 只兜底"坏结果被缓存"
+ *  （如瞬时 fs 错误下的空索引）最坏驻留 5 分钟。审计 2026-12-07 实测每次全量重读
+ *  JAR warm 2.1-6.7ms/负载 29ms，缓存后重复调用只剩指纹 stat。 */
+let frameIndexState: { key: string; at: number; index: FrameKindIndex } | null = null
+const FRAME_INDEX_CACHE_MS = 300_000
 
-/** 每次调用重验 JAR stat（SDK 更新后自动失效重建）；loadFrameKindIndex 内部全兜底不抛 */
+/** 指纹未变且未过 TTL 时直接复用内存索引；loadFrameKindIndex 内部全兜底不抛 */
 export const ensureFrameIndex = async (): Promise<void> => {
-  frameIndex = await loadFrameKindIndex(sdkRoot())
+  const root = sdkRoot()
+  const key = `frame-index|${root}|${await jarFingerprint(sdklibJarPathFor(root))}`
+  const now = Date.now()
+  const cached = frameIndexState
+  if (cached !== null && cached.key === key && now - cached.at < FRAME_INDEX_CACHE_MS) return
+  frameIndexState = { key, at: now, index: await loadFrameKindIndex(root) }
 }
 
 export const frameKindOf = (profileId: string): DeviceFrameKind | undefined =>
-  frameIndex?.lookup(profileId)
+  frameIndexState?.index.lookup(profileId)
 
 /** legacy 摄像头键解析：known 模式直映射（virtualscene 接纳小写与历史 camelCase），
  *  webcamN 保留资源 id，其余不可识别（启动仲裁与编辑草稿共用单源） */

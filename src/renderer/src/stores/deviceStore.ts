@@ -45,8 +45,6 @@ interface DeviceState {
   selectedId: string | null
   /** 已应用的最大快照代次——较旧 revision 的推送/响应一律忽略 */
   revision: number
-  /** 首次 list 拉取是否已落定（成败都算落定，避免空库时永远 loading） */
-  loaded: boolean
   /** 首次/重试 list 的失败原因；与「空库」分开（读取失败不是还没有设备） */
   loadError: string | null
   storeHealth: StoreHealth
@@ -78,8 +76,6 @@ interface DeviceState {
   applySnapshot: (snapshot: DeviceSnapshot) => void
   /** 网络态变化入口：networkChanged 推送与 networkSet 读回共用（直写键） */
   applyNetworkState: (deviceId: string, state: NetworkState) => void
-  /** 网络态批量入口：networkGet 快照（renderer 刷新后恢复初值，review P3-1）；合并后按当前设备表剪枝 */
-  applyNetworkStates: (batch: Record<string, NetworkState>) => void
 }
 
 export const useDeviceStore = create<DeviceState>()((set, get) => {
@@ -109,7 +105,6 @@ export const useDeviceStore = create<DeviceState>()((set, get) => {
     devices: [],
     selectedId: null,
     revision: -1,
-    loaded: false,
     loadError: null,
     storeHealth: OK_STORE_HEALTH,
     reconciliation: EMPTY_SUMMARY,
@@ -119,9 +114,9 @@ export const useDeviceStore = create<DeviceState>()((set, get) => {
       const result = await toApiResult(window.api.devices.list())
       if (result.ok) {
         apply(result.data)
-        set({ loaded: true, loadError: null })
+        set({ loadError: null })
       } else {
-        set({ loaded: true, loadError: result.error })
+        set({ loadError: result.error })
       }
     },
     reconcile: async () => {
@@ -166,10 +161,6 @@ export const useDeviceStore = create<DeviceState>()((set, get) => {
     setSelected: (id) => set({ selectedId: id }),
     applySnapshot: apply,
     applyNetworkState: (deviceId, state) =>
-      set((current) => ({ network: { ...current.network, [deviceId]: state } })),
-    applyNetworkStates: (batch) =>
-      set((current) => ({
-        network: pruneNetwork(current.devices, { ...current.network, ...batch })
-      }))
+      set((current) => ({ network: { ...current.network, [deviceId]: state } }))
   }
 })

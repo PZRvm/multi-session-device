@@ -85,7 +85,7 @@ beforeEach(() => {
     height: 2400
   }
   input.mockResolvedValue(undefined)
-  useDeviceStore.setState({ devices: [device], selectedId: device.id, revision: 1, loaded: true })
+  useDeviceStore.setState({ devices: [device], selectedId: device.id, revision: 1 })
   vi.stubGlobal(
     'ResizeObserver',
     class {

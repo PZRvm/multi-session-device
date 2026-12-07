@@ -42,7 +42,7 @@ import { runningDeviceCount } from '../devices'
  * 矩阵判定（direct / needs-migration / needs-choice / rejected）、迁移启停与收尾
  * （成功才翻 sdk.json 并丢弃 journal）、直接使用（翻 source + relink + 删落选根）、
  * 共享模式保留根清除。迁移执行期间 SDK 域只读——设备启动/包操作守卫读 journal
- * 在场（hasPendingMigration），与这里的 activeRun 互为印证。
+ * 在场（loadMigrationJournal），与这里的 activeRun 互为印证。
  */
 
 export interface SwitchDeps {

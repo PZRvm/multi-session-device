@@ -5,7 +5,7 @@ import { AdbScrcpyOptionsLatest } from '@yume-chan/adb-scrcpy'
 import { ScrcpyInstanceId, type ScrcpyMediaStreamPacket } from '@yume-chan/scrcpy'
 import { scrcpyServerPath } from '../scrcpy/context'
 import { connectTcp, runAdb, spawnProc } from '../scrcpy/proc'
-import { SCRCPY_SERVER_VERSION, verifyServerBinary } from '../scrcpy/transport'
+import { SCRCPY_SERVER_VERSION, verifyServerBinary, DEVICE_SERVER_PATH } from '../scrcpy/transport'
 
 export interface AudioTransport {
   stream: ReadableStream<ScrcpyMediaStreamPacket>
@@ -22,7 +22,9 @@ export const openAudioTransport = async (
 ): Promise<AudioTransport> => {
   const scid = ScrcpyInstanceId.random()
   const id = scid.toOptionValue()!
-  const remote = `/data/local/tmp/msd_recording_audio_${id}.jar`
+  // 复用视频域的常驻远端 server（审计 2026-12-07 top2）：同一构建期钉死的 host 文件，
+  // 视频会话先建（manager 前置），push --sync 命中远端即跳过——起录不再每次重推
+  const remote = DEVICE_SERVER_PATH
   const server = scrcpyServerPath()
   let socket: Socket | undefined
   let child: ChildProcess | undefined
@@ -38,7 +40,7 @@ export const openAudioTransport = async (
       if (child?.exitCode === null) child.kill('SIGTERM')
       if (port !== undefined)
         await run(['forward', '--remove', `tcp:${port}`], 5000).catch(() => undefined)
-      await run(['shell', 'rm', '-f', remote], 5000).catch(() => undefined)
+      // 不 rm：远端是视频域共用的常驻 server 文件，删除会破坏进行中的投屏会话
     })()
     return closed
   }
@@ -64,7 +66,7 @@ export const openAudioTransport = async (
   try {
     check()
     await verifyServerBinary(server)
-    const pushed = await run(['push', server, remote], 30_000)
+    const pushed = await run(['push', '--sync', server, remote], 30_000)
     if (pushed.code !== 0) throw new Error(pushed.stderr)
     check()
     child = spawnProc(

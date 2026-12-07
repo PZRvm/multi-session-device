@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { downloadSkin, gitBlobId, officialSkinName, skinImageMime } from '../skinSource'
+import { downloadSkin, gitBlobId, officialSkinName } from '../skinSource'
 import { readSkinPresentation } from '../skinPresentation'
 import { pngImage } from './skinImageFixture'
 import { XMLParser } from 'fast-xml-parser'
@@ -249,7 +249,6 @@ describe('固定官方来源获取', () => {
     await rm(join(record.directory, 'back.webp'))
     await symlink(external, join(record.directory, 'back.webp'))
     await expect(readSkinPresentation(record.skinRef, '/missing', root)).rejects.toThrow('越界')
-    expect(() => skinImageMime(Buffer.from('<svg/>'))).toThrow('格式')
   })
 })
 

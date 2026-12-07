@@ -124,9 +124,12 @@ export async function establishTransport(deps: TransportDeps): Promise<Transport
   if (signal.aborted) throw new Error('aborted')
   await verifyServerBinary(deps.serverPath)
 
+  // push --sync（审计 2026-12-07 top2）：远端已在且与本机同版（同名钉死版本+内容
+  // 构建期钉死）时 adbd 按新旧跳过传输——USB 省 100-300ms、无线省 0.5-2s；
+  // 远端缺失/损坏/宿主重装后 mtime 更新时照常重推，自愈语义与官方 scrcpy 一致
   const push = await deps.run(
     deps.adbPath,
-    ['-s', serial, 'push', deps.serverPath, DEVICE_SERVER_PATH],
+    ['-s', serial, 'push', '--sync', deps.serverPath, DEVICE_SERVER_PATH],
     30_000
   )
   if (push.code !== 0) throw new Error(`scrcpy-server push 失败：${push.stderr}`)

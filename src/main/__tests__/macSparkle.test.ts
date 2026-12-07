@@ -83,22 +83,18 @@ vi.mock('electron', () => ({
 
 vi.mock('node:module', async (importOriginal) => {
   const actual = await importOriginal<typeof import('node:module')>()
-  const mod = actual.Module as unknown as {
-    _load?: (request: string, parent: unknown, isMain: boolean) => unknown
-  }
-  const originalLoad = mod._load
-  if (originalLoad) {
-    mod._load = function patchedLoad(request: string, parent: unknown, isMain: boolean) {
-      if (request === 'electron-updater') return { autoUpdater: mocks.autoUpdater }
-      return originalLoad.call(this, request, parent, isMain)
-    }
-  }
   return {
     ...actual,
-    createRequire: () => () => {
-      if (mocks.loadError) throw new Error('missing native bridge')
-      return mocks.native
-    }
+    // 按请求分发：electron-updater → autoUpdater 桩（updates.ts 懒加载链）；
+    // 其余 → 原生 Sparkle 桥桩（macSparkle.ts 的 requireNative）。裸 require 时代
+    // 靠 Module._load 补丁拦截，vmThreads 跨 realm 下不可靠，已改走显式链
+    createRequire:
+      () =>
+      (request: string): unknown => {
+        if (mocks.loadError) throw new Error('missing native bridge')
+        if (request === 'electron-updater') return { autoUpdater: mocks.autoUpdater }
+        return mocks.native
+      }
   }
 })
 

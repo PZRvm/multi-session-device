@@ -311,6 +311,7 @@ vi.mock('../../emulator/profiles', () => ({
 }))
 vi.mock('../../emulator/profileMetadata', () => ({
   sdklibJarPathFor: () => '/sdklib.jar',
+  jarFingerprint: async () => 'harness-fp',
   loadFrameKindIndex: mocks.loadFrameKindIndex
 }))
 vi.mock('../../emulator/packageOps', () => ({

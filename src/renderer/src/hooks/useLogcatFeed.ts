@@ -6,8 +6,19 @@ import { toApiResult } from '../api'
 export type LogcatViewEntry =
   { kind: 'line'; seq: number; text: string } | { kind: 'gap'; count: number | null }
 
-/** renderer 视图行数上限（与主进程环形缓冲同量级，超限裁最旧） */
 const MAX_VIEW_LINES = 5000
+
+const appendGap = (entries: LogcatViewEntry[], count: number | null): void => {
+  const previous = entries.at(-1)
+  if (previous?.kind === 'gap') {
+    entries[entries.length - 1] = {
+      kind: 'gap',
+      count: previous.count === null || count === null ? null : previous.count + count
+    }
+  } else {
+    entries.push({ kind: 'gap', count })
+  }
+}
 
 export interface LogcatFeed {
   entries: LogcatViewEntry[]
@@ -51,44 +62,21 @@ export const useLogcatFeed = (
       }
       if (pausedRef.current) return
       setEntries((current) => {
-        let next = message.replay
-          ? message.lines.map((line) => ({ kind: 'line' as const, seq: line.seq, text: line.text }))
-          : [
-              ...current,
-              ...message.lines.map((line) => ({
-                kind: 'line' as const,
-                seq: line.seq,
-                text: line.text
-              }))
-            ]
-        if (message.dropped > 0) next = [...next, { kind: 'gap', count: message.dropped }]
-        // 视图裁剪：超限从最旧丢弃——行与 gap 标记一并裁（持续洪泛下每个 dropped 批次
-        // 产生一个 gap，只裁行会让 gap 无限累积，违背有界设计）；丢弃边界产生的
-        // 相邻 gap 合并计数（null 是断点标记，合并后保持 null）
+        const lines = message.lines.map<LogcatViewEntry>(({ seq, text }) => ({
+          kind: 'line',
+          seq,
+          text
+        }))
+        const next = message.replay ? lines : [...current, ...lines]
+        if (message.dropped > 0) appendGap(next, message.dropped)
+
+        // 从尾部保留最新的日志行，超限行及其前面的断点一起丢弃。
         let lineCount = 0
-        for (const entry of next) if (entry.kind === 'line') lineCount += 1
-        if (lineCount > MAX_VIEW_LINES) {
-          let excess = lineCount - MAX_VIEW_LINES
-          const kept: LogcatViewEntry[] = []
-          for (const entry of next) {
-            if (excess > 0) {
-              if (entry.kind === 'line') excess -= 1
-              continue
-            }
-            const previous = kept[kept.length - 1]
-            if (entry.kind === 'gap' && previous?.kind === 'gap') {
-              kept[kept.length - 1] = {
-                kind: 'gap',
-                count:
-                  previous.count === null || entry.count === null
-                    ? null
-                    : previous.count + entry.count
-              }
-              continue
-            }
-            kept.push(entry)
+        for (let i = next.length - 1; i >= 0; i--) {
+          if (next[i].kind === 'line') {
+            lineCount += 1
+            if (lineCount > MAX_VIEW_LINES) return next.slice(i + 1)
           }
-          next = kept
         }
         return next
       })
@@ -102,7 +90,13 @@ export const useLogcatFeed = (
 
   // 恢复时补一个断点标记：暂停期间的行不入视图，从最新行继续
   const togglePaused = useCallback(() => {
-    if (paused) setEntries((latest) => [...latest, { kind: 'gap', count: null }])
+    if (paused) {
+      setEntries((latest) => {
+        const next = [...latest]
+        appendGap(next, null)
+        return next
+      })
+    }
     setPaused(!paused)
   }, [paused])
 

@@ -9,15 +9,9 @@ import { getMainWindow } from './index'
 import { msg } from '../locale'
 import { rendererDevUrl } from '../rendererUrl'
 import { followLocaleTitle } from './localeTitle'
+import { createWindowSession, type WindowSession } from './session'
 
-interface SettingsSession {
-  window: BrowserWindow | null
-  ready: boolean
-  settled: boolean
-  result: Promise<void>
-}
-
-let settingsSession: SettingsSession | null = null
+let settingsSession: WindowSession | null = null
 
 export function closeSettingsWindow(): void {
   const window = settingsSession?.window
@@ -45,42 +39,18 @@ export function openSettingsWindow(): Promise<void> {
     return current.result
   }
 
-  let resolve!: () => void
-  let reject!: (error: Error) => void
-  const session: SettingsSession = {
-    window: null,
-    ready: false,
-    settled: false,
-    result: new Promise<void>((done, failed) => {
-      resolve = done
-      reject = failed
-    })
-  }
-  // 构造前保留会话；迟到事件只释放自己的代次。
-  settingsSession = session
-  let timeout: ReturnType<typeof setTimeout> | undefined
-  const release = (): void => {
-    if (settingsSession === session) settingsSession = null
-  }
-  const settle = (error?: Error): void => {
-    if (session.settled) return
-    session.settled = true
-    clearTimeout(timeout)
-    if (error) reject(error)
-    else resolve()
-  }
-  const fail = (cause: unknown): void => {
-    if (session.settled) return
-    settle(
-      new Error(
-        msg('loadSettingsFailed', {
-          detail: cause instanceof Error ? cause.message : String(cause)
-        })
-      )
-    )
-    release()
-    if (session.window && !session.window.isDestroyed()) session.window.destroy()
-  }
+  const machine = createWindowSession({
+    isCurrent: () => settingsSession === machine.session,
+    release: () => {
+      if (settingsSession === machine.session) settingsSession = null
+    },
+    failMessage: (cause) =>
+      msg('loadSettingsFailed', {
+        detail: cause instanceof Error ? cause.message : String(cause)
+      }),
+    healAfterReady: true
+  })
+  settingsSession = machine.session
 
   try {
     const window = new BrowserWindow({
@@ -109,47 +79,18 @@ export function openSettingsWindow(): Promise<void> {
       autoHideMenuBar: true,
       webPreferences: { preload: join(__dirname, '../preload/index.js'), sandbox: true }
     })
-    session.window = window
     if (process.platform === 'win32') registerWindowTitleBar(window)
-    window.on('page-title-updated', (event) => event.preventDefault())
     followLocaleTitle(window, 'settingsWindowTitle')
-    window.on('closed', () => {
-      settle()
-      release()
-    })
-    window.once('ready-to-show', () => {
-      if (settingsSession !== session || session.settled || window.isDestroyed()) return
-      session.ready = true
-      settle()
-      window.show()
-      window.focus()
-    })
-    window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
-    window.webContents.on('did-fail-load', (_event, code, description, _url, isMainFrame) => {
-      if (isMainFrame) fail(new Error(`${description}（${code}）`))
-    })
-    window.webContents.on('render-process-gone', (_event, details) => {
-      // 就绪前崩溃走加载失败收口（reject 给 open 调用方）；就绪后崩溃（issue
-      // 2026-10-10-settings-window-crash-reopen P2）：settled 已置位，fail 早退
-      // 不释放——死窗留在单例上，齿轮再点只聚焦残窗。改为释放单例并销毁残窗，
-      // 下次 openSettingsWindow 重建。
-      if (session.ready || session.settled) {
-        release()
-        if (!window.isDestroyed()) window.destroy()
-        return
-      }
-      fail(new Error(msg('wizardRendererExit', { reason: details.reason })))
-    })
-    timeout = setTimeout(() => fail(new Error(msg('wizardLoadTimeout'))), 15_000)
+    machine.attach(window)
     const load =
       is.dev && process.env['ELECTRON_RENDERER_URL']
         ? window.loadURL(rendererDevUrl('settings.html'))
         : window.loadFile(join(__dirname, '../renderer/settings.html'))
-    void load.catch(fail)
+    void load.catch(machine.fail)
   } catch (error) {
-    fail(error)
+    machine.fail(error)
   }
-  return session.result
+  return machine.result
 }
 
 export function registerSettingsIpc(): void {

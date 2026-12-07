@@ -53,7 +53,7 @@ type DeviceRowProps = {
   drag?: RowDragProps
 }
 
-/** 设备行：ListRow 视觉（选中整行反白）+ 状态点 + 行内启停/取消/复制/删除 + 双击/F2/选中态 Enter 行内重命名。
+/** 设备行：选中整行反白，显示状态点，支持行内启停/取消/复制/删除及双击/F2/选中态 Enter 重命名。
  * 健康原因独立于运行态展示：stopped 且非 valid（含检查中）禁启动；运行中异常不清画面只挂原因。
  * 行内含按钮，根元素不能用 button（按钮不套按钮），键盘语义手动补。 */
 const DeviceRow = ({

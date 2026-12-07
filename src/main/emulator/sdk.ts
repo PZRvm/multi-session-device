@@ -128,15 +128,6 @@ const exists = async (path: string): Promise<boolean> => {
   }
 }
 
-const dirExists = async (path: string): Promise<boolean> => {
-  try {
-    await readdir(path)
-    return true
-  } catch {
-    return false
-  }
-}
-
 export async function detectSdk(
   root: string,
   platform: NodeJS.Platform = process.platform
@@ -267,18 +258,6 @@ const defaultUnpacker = async (archive: Buffer, dest: string): Promise<void> => 
   } finally {
     await rm(archivePath, { force: true })
   }
-}
-
-/** sdkmanager 跑包（镜像下载复用）：进度行解析为 0-100 */
-export async function runSdkManagerPackages(
-  root: string,
-  packages: string[],
-  onPercent: (percent: number) => void
-): Promise<void> {
-  // 注意：sdkmanager 在非 TTY 管道下 stdout 全缓冲，且新版非交互无进度行——
-  // 镜像下载已改走 manifest 直连（downloader.ts，plan 2026-10-06-download-progress-zero），
-  // 此执行体的 onPercent 对镜像包不会收到中间值；仅 bootstrap 等场景继续使用。
-  return defaultRunner(root, packages, onPercent)
 }
 
 /** 卸载有界超时：本地卸载通常秒级，3 分钟足够覆盖首次 JVM 慢启动 */
@@ -521,6 +500,3 @@ export async function bootstrapSdk(
   onProgress({ stage: 'done', percent: 100, message: msg('sdkStepDone') })
   return done
 }
-
-/** 目录级组件探测（detectSdk 之外的补充探测：镜像目录等） */
-export const dirPresent = dirExists

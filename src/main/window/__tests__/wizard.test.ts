@@ -32,7 +32,10 @@ vi.mock('../../theme', () => ({ themeWindowBackground: () => '#fff' }))
 vi.mock('..', () => ({ getMainWindow: () => mocks.main }))
 
 class TestWindow extends EventEmitter {
-  webContents = new EventEmitter()
+  webContents = Object.assign(new EventEmitter(), {
+    // 工厂统一接弹窗拦截（wizard 此前缺，见 session.ts）：桩补齐真实接口
+    setWindowOpenHandler: vi.fn()
+  })
   destroyed = false
   show = vi.fn()
   focus = vi.fn()
@@ -167,8 +170,10 @@ describe('向导加载生命周期', () => {
     rejectLoad(new Error('old rejection'))
     await Promise.resolve()
     const current = windows[0]
-    expect(module.wizardContextOf(current.webContents as Electron.WebContents)).toEqual(context)
-    expect(module.wizardOwns(old.webContents as Electron.WebContents)).toBe(false)
+    expect(module.wizardContextOf(current.webContents as unknown as Electron.WebContents)).toEqual(
+      context
+    )
+    expect(module.wizardOwns(old.webContents as unknown as Electron.WebContents)).toBe(false)
     current.emit('ready-to-show')
     await second
     expect(old.show).not.toHaveBeenCalled()
@@ -216,7 +221,7 @@ describe('向导加载生命周期', () => {
     handlerOf(IPC_CHANNELS.wizardClose)({ sender })
     await expect(pending).resolves.toBeUndefined()
     expect(windows[0].close).toHaveBeenCalledTimes(1)
-    expect(module.wizardOwns(sender as Electron.WebContents)).toBe(false)
+    expect(module.wizardOwns(sender as unknown as Electron.WebContents)).toBe(false)
     expect(() => handlerOf(IPC_CHANNELS.wizardContext)({ sender })).toThrow('非向导窗')
     expect(vi.getTimerCount()).toBe(0)
   })
@@ -240,7 +245,9 @@ describe('向导加载生命周期', () => {
     expect(done).not.toHaveBeenCalled()
     windows[0].emit('ready-to-show')
     await pending
-    expect(module.wizardContextOf(windows[0].webContents as Electron.WebContents)).toEqual({
+    expect(
+      module.wizardContextOf(windows[0].webContents as unknown as Electron.WebContents)
+    ).toEqual({
       kind: 'edit',
       deviceId: context.id
     })

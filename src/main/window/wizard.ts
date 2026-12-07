@@ -9,23 +9,19 @@ import { getMainWindow } from './index'
 import { msg } from '../locale'
 import { rendererDevUrl } from '../rendererUrl'
 import { followLocaleTitle } from './localeTitle'
+import { createWindowSession, type WindowSession } from './session'
 
 // 新建设备独立窗口单例（2026-10-06 用户确认由模态改非模态，plan
 // 2026-10-06-wizard-independent-window）：可移动、不阻塞主窗输入。
 // 无 parent（追加轮五）：macOS child window 会跟随父窗移动且层级锁在父窗之上，
 // 用户要真独立；主窗关闭带走向导靠 index.ts closed 里的显式 closeWizardWindow。
 // 主窗重复点「新建设备」= 聚焦既有窗而非再开一扇。
-interface WizardSession {
-  window: BrowserWindow | null
+interface WizardSession extends WindowSession {
   context: WizardContext
-  ready: boolean
-  settled: boolean
-  result: Promise<void>
 }
 
 // 先保留本轮，再构造窗口；所有事件都只收口自己的代次。
 let wizardSession: WizardSession | null = null
-const LOAD_TIMEOUT_MS = 15_000
 
 const contextLabel = (context: WizardContext): string =>
   context.kind === 'create' ? msg('wizardCreateLabel') : msg('wizardEditLabel')
@@ -69,37 +65,19 @@ export function openWizardWindow(context: WizardContext = { kind: 'create' }): P
     return current.result
   }
 
-  let resolve!: () => void
-  let reject!: (error: Error) => void
-  const session: WizardSession = {
-    window: null,
-    context: { ...context },
-    ready: false,
-    settled: false,
-    result: new Promise<void>((done, failed) => {
-      resolve = done
-      reject = failed
-    })
-  }
+  const machine = createWindowSession({
+    isCurrent: () => wizardSession === machine.session,
+    release: () => {
+      if (wizardSession === machine.session) wizardSession = null
+    },
+    failMessage: (cause) => {
+      const detail = cause instanceof Error ? cause.message : String(cause)
+      return msg('wizardLoadFailed', { label: contextLabel(context), detail })
+    }
+  })
+  const session = machine.session as WizardSession
+  session.context = { ...context }
   wizardSession = session
-  let timeout: ReturnType<typeof setTimeout> | undefined
-  const release = (): void => {
-    if (wizardSession === session) wizardSession = null
-  }
-  const settle = (error?: Error): void => {
-    if (session.settled) return
-    session.settled = true
-    clearTimeout(timeout)
-    if (error) reject(error)
-    else resolve()
-  }
-  const fail = (cause: unknown): void => {
-    if (session.settled) return
-    const detail = cause instanceof Error ? cause.message : String(cause)
-    settle(new Error(msg('wizardLoadFailed', { label: contextLabel(session.context), detail })))
-    release()
-    if (session.window && !session.window.isDestroyed()) session.window.destroy()
-  }
 
   try {
     // 两页向导（plan 设计 3）：900×680 可缩放；最小尺寸按布局两栏 + 摘要不换行验证。
@@ -132,37 +110,18 @@ export function openWizardWindow(context: WizardContext = { kind: 'create' }): P
 
     session.window = window
     // 页面标题写死在 wizard.html 里；拦下页面标题，原生标题才按上下文与界面语言显示
-    window.on('page-title-updated', (event) => event.preventDefault())
     followLocaleTitle(window, context.kind === 'create' ? 'wizardCreateLabel' : 'wizardEditLabel')
-    window.on('closed', () => {
-      // 关闭是主动取消；已经失败/就绪的结果不会再次结算。
-      settle()
-      release()
-    })
-    window.once('ready-to-show', () => {
-      if (wizardSession !== session || session.settled || window.isDestroyed()) return
-      session.ready = true
-      settle()
-      window.show()
-      window.focus()
-    })
-    window.webContents.on('did-fail-load', (_event, code, description, _url, isMainFrame) => {
-      if (isMainFrame) fail(new Error(`${description}（${code}）`))
-    })
-    window.webContents.on('render-process-gone', (_event, details) => {
-      fail(new Error(msg('wizardRendererExit', { reason: details.reason })))
-    })
-    timeout = setTimeout(() => fail(new Error(msg('wizardLoadTimeout'))), LOAD_TIMEOUT_MS)
+    machine.attach(window)
 
     const load =
       is.dev && process.env['ELECTRON_RENDERER_URL']
         ? window.loadURL(rendererDevUrl('wizard.html'))
         : window.loadFile(join(__dirname, '../renderer/wizard.html'))
-    void load.catch(fail)
+    void load.catch(machine.fail)
   } catch (error) {
-    fail(error)
+    machine.fail(error)
   }
-  return session.result
+  return machine.result
 }
 
 /** 向导窗 IPC 的可选接线（装配层提供）：开编辑窗前核验目标设备可编辑 */

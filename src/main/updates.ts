@@ -1,6 +1,8 @@
 import { normalizeUpdateNotes, normalizeUpdateDate } from './updateReleaseNotes'
 import { app, BrowserWindow, dialog, ipcMain } from 'electron'
 import type { IpcMainInvokeEvent } from 'electron'
+import { createRequire } from 'node:module'
+import { join } from 'node:path'
 import { UPDATE_CHANNELS, type UpdateSnapshot } from '../shared/updates'
 import { appIcon } from './app-icon'
 import { getLocaleState } from './locale/store'
@@ -38,11 +40,16 @@ export function registerUpdates(deps: {
     ((process.platform === 'win32' && process.arch === 'x64') ||
       (process.platform === 'darwin' && process.arch === 'arm64'))
   const policyEnabled = updatePolicy.showHeaderEntry || updatePolicy.showSettingsEntry
-  // 此文件按 CJS 输出，延迟 require 避免禁用策略触发库实例化。
+  // 此文件按 CJS 输出，延迟 require 避免禁用策略触发库实例化。走 createRequire 显式链
+  // 而非裸 require：测试可 vi.mock('node:module') 拦截（vmThreads 兼容），裸 require
+  // 只能靠 Module._load 补丁拦截、跨 realm 不可靠
   const updater =
     enabled && policyEnabled && process.platform === 'win32'
-      ? // eslint-disable-next-line @typescript-eslint/no-require-imports
-        (require('electron-updater').autoUpdater as typeof import('electron-updater').autoUpdater)
+      ? (
+          createRequire(join(app.getAppPath(), 'package.json'))('electron-updater') as {
+            autoUpdater: typeof import('electron-updater').autoUpdater
+          }
+        ).autoUpdater
       : null
   if (updater) {
     updater.autoDownload = false

@@ -129,7 +129,10 @@ describe('日志域会话与流控', () => {
     expect(mocks.spawn).toHaveBeenCalledWith(
       '/fake/adb',
       ['-s', 'emulator-5554', 'logcat'],
-      expect.objectContaining({ env: expect.objectContaining({ ANDROID_SDK_ROOT: '/sdk' }) })
+      expect.objectContaining({
+        env: expect.objectContaining({ ANDROID_SDK_ROOT: '/sdk' }),
+        windowsHide: true
+      })
     )
   })
 
@@ -166,6 +169,34 @@ describe('日志域会话与流控', () => {
     expect(live.replay).toBe(false)
     expect(live.lines).toHaveLength(200)
     expect(live.lines[0].text).toBe('b0')
+  })
+
+  it.each([1, 137, 200, 231, 8192])('回放始终等于最新 500 行（每块至多 %i 行）', async (size) => {
+    const manager = await makeManager([deviceOf('d1', 'running', 's1', 'run-1')])
+    manager.ensureSession({ id: 'd1', runId: 'run-1', serial: 's1' })
+    const stream = Array.from({ length: 5367 }, (_, i) => ({
+      seq: i + 1,
+      text: i % 11 === 7 ? '' : `日志 ${i}`
+    }))
+    let start = 0
+    const snapshots: Array<{ lines: LogcatBatchMessage['lines']; end: number }> = []
+    try {
+      for (const end of [1, 199, 200, 499, 500, 501, 4999, 5000, 5001, stream.length]) {
+        for (let offset = start; offset < end; offset += size) {
+          pushLines(stream.slice(offset, Math.min(offset + size, end)).map(({ text }) => text))
+        }
+        await subscribe(manager, contentsA, 'd1')
+        const replay = batchesOf(contentsA).at(-1)!
+        expect(replay.replay).toBe(true)
+        snapshots.push({ lines: replay.lines, end })
+        start = end
+      }
+      for (const { lines, end } of snapshots) {
+        expect(lines).toEqual(stream.slice(Math.max(0, end - 500), end))
+      }
+    } finally {
+      await manager.destroyAll()
+    }
   })
 
   it('250ms flush 定时器把攒批中的行发出', async () => {
@@ -266,20 +297,26 @@ describe('日志域会话与流控', () => {
     expect(replay.lines.map((line) => line.text)).toEqual(['fresh'])
   })
 
-  it('旧进程 exit 迟到不误杀换代后的新会话', async () => {
+  it.each(['exit', 'error', 'data'] as const)('旧进程 %s 回调迟到不影响新会话', async (event) => {
     const manager = await makeManager([deviceOf('d1', 'running', 's1', 'run-1')])
     manager.ensureSession({ id: 'd1', runId: 'run-1', serial: 's1' })
     await subscribe(manager, contentsA, 'd1')
-    // 换代：旧会话连订阅一起销毁（renderer 按 runId 重挂自动重订），另起新进程
+    const oldChild = children[0]
+    const emitter = event === 'data' ? oldChild.stdout : oldChild
+    // 模拟已经取走的回调，即使监听器摘除后仍会执行。
+    const [deliverLate] = emitter.listeners(event)
     manager.ensureSession({ id: 'd1', runId: 'run-2', serial: 's1' })
     pushLines(['fresh2'])
     await subscribe(manager, contentsA, 'd1')
-    // 旧进程的 exit 事件此刻才迟到到达——不得影响新会话的推送
-    children[0].emit('exit', 0, null)
+    deliverLate('stale\n')
     pushLines(Array.from({ length: 200 }, (_, i) => `n${i}`))
     const batches = batchesOf(contentsA).filter((b) => !b.replay)
-    expect(batches.length).toBeGreaterThan(0)
-    expect(batches.at(-1)!.runId).toBe('run-2')
+    expect(batches).toHaveLength(1)
+    expect(batches[0]).toMatchObject({ runId: 'run-2', dropped: 0 })
+    expect(batches[0].lines).toEqual(
+      Array.from({ length: 200 }, (_, i) => ({ seq: i + 2, text: `n${i}` }))
+    )
+    await manager.destroyAll()
   })
 
   it('webContents 销毁后不再发送（关窗自动退订效果）', async () => {
@@ -308,16 +345,20 @@ describe('日志域会话与流控', () => {
     expect(views[0].id).toBe('d1')
   })
 
-  it('spawn 同步失败：订阅显式报错（不再静默空态）', async () => {
-    mocks.spawn.mockImplementation(() => {
-      throw new Error('ENOENT: no such file or directory, adb')
-    })
-    const manager = await makeManager([deviceOf('d1', 'running', 's1', 'run-1')])
-    manager.registerIpc()
-    expect(() =>
-      handlerOf('logcat:subscribe')({ sender: asWebContents(contentsA) }, { deviceId: 'd1' })
-    ).toThrow('logcatSpawnFailed')
-  })
+  it.each([new Error('ENOENT'), 'permission denied', undefined])(
+    'spawn 失败始终显式报错 (%s)',
+    async (failure) => {
+      mocks.spawn.mockImplementation(() => {
+        throw failure
+      })
+      const manager = await makeManager([deviceOf('d1', 'running', 's1', 'run-1')])
+      manager.registerIpc()
+      expect(() =>
+        handlerOf('logcat:subscribe')({ sender: asWebContents(contentsA) }, { deviceId: 'd1' })
+      ).toThrow('logcatSpawnFailed')
+      expect(contentsA.send).not.toHaveBeenCalled()
+    }
+  )
 
   it('非法载荷被拒', async () => {
     const manager = await makeManager([])
@@ -332,26 +373,30 @@ describe('日志域会话与流控', () => {
       )
     ).toThrow('logcatInvalidPayloadSuffix')
   })
-  it('ADB repair restores active subscribers and keeps sequence numbers unique', async () => {
-    const manager = await makeManager([deviceOf('d1', 'running', 's1', 'run-1')])
-    manager.ensureSession({ id: 'd1', runId: 'run-1', serial: 's1' })
-    await subscribe(manager, contentsA, 'd1')
-    pushLines(['before-repair'])
-    await new Promise((resolve) => setTimeout(resolve, 300))
-    const previous = batchesOf(contentsA)
-      .flatMap((batch) => batch.lines)
-      .at(-1)!.seq
-    const restore = await manager.suspendForAdbRecovery()
-    restore()
-    pushLines(['after-repair'])
-    await new Promise((resolve) => setTimeout(resolve, 300))
-    const last = batchesOf(contentsA)
-      .flatMap((batch) => batch.lines)
-      .at(-1)!
-    expect(last.text).toBe('after-repair')
-    expect(last.seq).toBeGreaterThan(previous)
-    await manager.destroyAll()
-  })
+  it.each([0, 1, 200, 501])(
+    'ADB repair restores subscribers and resumes after %i previous lines',
+    async (count) => {
+      const manager = await makeManager([deviceOf('d1', 'running', 's1', 'run-1')])
+      vi.useFakeTimers()
+      try {
+        manager.ensureSession({ id: 'd1', runId: 'run-1', serial: 's1' })
+        await subscribe(manager, contentsA, 'd1')
+        if (count > 0) pushLines(Array.from({ length: count }, (_, i) => `pre-${i}`))
+        vi.advanceTimersByTime(250)
+        const restore = await manager.suspendForAdbRecovery()
+        restore()
+        pushLines(['after-repair'])
+        vi.advanceTimersByTime(250)
+        expect(batchesOf(contentsA).flatMap((batch) => batch.lines)).toEqual([
+          ...Array.from({ length: count }, (_, i) => ({ seq: i + 1, text: `pre-${i}` })),
+          { seq: count + 1, text: 'after-repair' }
+        ])
+      } finally {
+        await manager.destroyAll()
+        vi.useRealTimers()
+      }
+    }
+  )
   it('a subscription during repair cannot leave a failed shell for the same run', async () => {
     const { adbRecovery } = await import('../../emulator/adbRecovery')
     const manager = await makeManager([deviceOf('d1', 'running', 's1', 'run-1')])
@@ -376,6 +421,60 @@ describe('日志域会话与流控', () => {
     } finally {
       release()
       await manager.destroyAll()
+    }
+  })
+
+  it('半行上限：持续无换行的块不再撑大未完成行，换行后带截断标记恢复', async () => {
+    vi.useFakeTimers()
+    try {
+      const manager = await makeManager([deviceOf('d1', 'running', 's1', 'run-1')])
+      manager.ensureSession({ id: 'd1', runId: 'run-1', serial: 's1' })
+      await subscribe(manager, contentsA, 'd1')
+      const stdout = children[children.length - 1].stdout
+      // 连续 4 块 × 5000 字符无换行：旧实现 partial 会涨到 2 万字符
+      for (let i = 0; i < 4; i += 1) {
+        stdout.emit('data', 'a'.repeat(5000))
+      }
+      stdout.emit('data', '\n')
+      vi.advanceTimersByTime(250)
+      const lines = batchesOf(contentsA).flatMap((batch) => batch.lines.map((line) => line.text))
+      expect(lines).toEqual([`${'a'.repeat(4000)}…`])
+      // 换行后的后续行正常
+      pushLines(['tail'])
+      vi.advanceTimersByTime(250)
+      const after = batchesOf(contentsA).flatMap((batch) => batch.lines.map((line) => line.text))
+      expect(after.at(-1)).toBe('tail')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('切块不变性：同一字符流按不同位置切块，送出的文本与序号一致', async () => {
+    vi.useFakeTimers()
+    try {
+      const run = async (n: number, chunks: string[]): Promise<string> => {
+        vi.resetModules()
+        children.length = 0
+        const contents = makeContents(10 + n)
+        const manager = await makeManager([deviceOf('d1', 'running', 's1', 'run-1')])
+        manager.ensureSession({ id: 'd1', runId: 'run-1', serial: 's1' })
+        await subscribe(manager, contents, 'd1')
+        const stdout = children[children.length - 1].stdout
+        for (const chunk of chunks) {
+          stdout.emit('data', chunk)
+        }
+        vi.advanceTimersByTime(250)
+        return batchesOf(contents)
+          .flatMap((batch) => batch.lines.map((line) => line.text))
+          .join('|')
+      }
+      const oneShot = await run(1, [`${'a'.repeat(5000)}\ntail\n`])
+      const full = `${'a'.repeat(5000)}\ntail\n`
+      const split = await run(2, [full.slice(0, 2000), full.slice(2000)])
+      expect(oneShot).toEqual(split)
+      expect(oneShot).toContain('tail')
+    } finally {
+      vi.useRealTimers()
     }
   })
 })

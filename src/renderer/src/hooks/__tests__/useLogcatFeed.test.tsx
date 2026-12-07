@@ -64,25 +64,20 @@ describe('useLogcatFeed', () => {
     expect(unsubscribe).toHaveBeenCalledWith('d1')
   })
 
-  it('订阅失败置 error；ack reject 被吞——不产生 unhandled rejection，后续批次照常消费', async () => {
-    subscribe.mockRejectedValue(new Error('boom'))
-    ack.mockRejectedValue(new Error('ack rejected'))
+  it.each([1, 2, 8])('订阅失败可见，连续 %i 次 ACK 拒绝后仍消费全部批次', async (rejections) => {
+    subscribe.mockRejectedValueOnce(new Error('boom'))
     const { result } = renderHook(() => useLogcatFeed('d1', 'run-1'))
-    await act(async () => {
-      await Promise.resolve()
-      await Promise.resolve()
-    })
+    await act(async () => {})
     expect(result.current.error).toContain('boom')
-    emitBatch(batch({ lines: [line(1)] }))
-    expect(result.current.entries).toHaveLength(1)
-    expect(ack).toHaveBeenCalledTimes(1)
-    await act(async () => {
-      await Promise.resolve()
-      await Promise.resolve()
-    })
-    emitBatch(batch({ lines: [line(2)] }))
-    expect(ack).toHaveBeenCalledTimes(2)
-    expect(result.current.entries).toHaveLength(2)
+
+    const lines = Array.from({ length: rejections + 1 }, (_, i) => line(i + 1))
+    for (const entry of lines.slice(0, -1)) {
+      ack.mockRejectedValueOnce(new Error('ack rejected'))
+      await act(async () => batchListener?.(batch({ lines: [entry] })))
+    }
+    emitBatch(batch({ lines: [lines.at(-1)!] }))
+    expect(ack.mock.calls).toEqual(lines.map(({ seq }) => [{ deviceId: 'd1', upToSeq: seq }]))
+    expect(result.current.entries).toEqual(lines.map((entry) => ({ kind: 'line', ...entry })))
   })
 
   it('replay 批次整体重置视图（不追加旧内容）', () => {
@@ -120,6 +115,29 @@ describe('useLogcatFeed', () => {
     expect(entries).toHaveLength(5000)
     expect(entries[0]).toEqual({ kind: 'line', seq: 5, text: 'l5' })
     expect(entries.some((entry) => entry.kind === 'gap')).toBe(false)
+  })
+
+  it.each([0, 1, 5000])('连续丢弃只占一个断点，保留所有计数（视图 %i 行）', (length) => {
+    const { result } = renderHook(() => useLogcatFeed('d1', 'run-1'))
+    const lines = Array.from({ length }, (_, i) => line(i + 1))
+    emitBatch(batch({ lines }))
+    ack.mockClear()
+    const dropCounts = Array.from({ length: 257 }, (_, i) => ((i * 17) % 200) + 1)
+    act(() => {
+      for (const dropped of dropCounts) batchListener?.(batch({ dropped }))
+    })
+    expect(result.current.entries).toEqual([
+      ...lines.map((entry) => ({ kind: 'line', ...entry })),
+      { kind: 'gap', count: dropCounts.reduce((sum, count) => sum + count, 0) }
+    ])
+    expect(ack).not.toHaveBeenCalled()
+
+    for (let i = 0; i < 3; i++) {
+      act(() => result.current.togglePaused())
+      act(() => result.current.togglePaused())
+    }
+    expect(result.current.entries).toHaveLength(length + 1)
+    expect(result.current.entries.at(-1)).toEqual({ kind: 'gap', count: null })
   })
 
   it('裁剪时相邻 gap 合并计数；断点标记（null）合并后保持 null', () => {

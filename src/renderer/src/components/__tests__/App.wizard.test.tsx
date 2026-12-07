@@ -28,7 +28,6 @@ beforeEach(() => {
     devices: [],
     selectedId: null,
     revision: -1,
-    loaded: false,
     loadError: null,
     storeHealth: { state: 'ok', issues: [] },
     reconciliation: {
