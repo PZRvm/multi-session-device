@@ -162,6 +162,20 @@ describe('toExternalDevices', () => {
       { id: 'X', serial: 'X', transport: 'usb', state: 'offline', model: null }
     ])
   })
+
+  it('同帧重复 serial 保留首个（I6 防御：重复 id 会卡死整单重排校验）', async () => {
+    const mod = await fresh()
+    expect(
+      mod.toExternalDevices([
+        { serial: 'R58N', state: 'device', model: 'Pixel_6_Pro' },
+        { serial: 'R58N', state: 'offline', model: null },
+        { serial: 'X', state: 'device', model: null }
+      ])
+    ).toEqual([
+      { id: 'R58N', serial: 'R58N', transport: 'usb', state: 'device', model: 'Pixel_6_Pro' },
+      { id: 'X', serial: 'X', transport: 'usb', state: 'device', model: null }
+    ])
+  })
 })
 
 describe('createTrackParser', () => {

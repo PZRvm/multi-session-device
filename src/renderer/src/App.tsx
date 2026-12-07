@@ -56,6 +56,12 @@ const reconcileAnomalyHiddenFromView = (): boolean => {
   )
 }
 
+/** dock 展开锁宽按 16px 步进量化（审计 2026-12-07 top3 拖拽节流）：
+ *  拖拽期间同步次数降一个量级；三处发送点（效果/expandDock/贴回）共用单源 */
+const DOCK_LOCK_WIDTH_STEP = 16
+const dockLockWidthOf = (needWidth: number): number =>
+  Math.ceil(needWidth / DOCK_LOCK_WIDTH_STEP) * DOCK_LOCK_WIDTH_STEP
+
 const App = (): React.JSX.Element => {
   const devices = useDeviceStore((state) => state.devices)
   const selectedId = useDeviceStore((state) => state.selectedId)
@@ -452,18 +458,23 @@ const App = (): React.JSX.Element => {
   }
 
   // 声明式同步：dock 可见 → 锁主窗 minWidth（拖宽变化跟随）；不可见（收起、
-  // 弹出独立窗、外力兜底）→ 解锁——独立窗口态主窗宽度完全自由
+  // 弹出独立窗、外力兜底）→ 解锁——独立窗口态主窗宽度完全自由。
+  // 节流（审计 2026-12-07 top3）：拖拽期间 dockNeedWidth 每事件都变，旧实现每事件
+  // 发一次 setDockState（收起态拖列表也空转 IPC）；展开态按 16px 步进量化后再同步
+  // （钳制语义略偏保守，无行为损失），收起态只在可见性翻转时发一次
+  const dockLockWidth = dockLockWidthOf(dockNeedWidth)
   useEffect(() => {
-    void toApiResult(
-      window.api.logcat.setDockState(
-        dockVisible ? { expanded: true, minWidth: dockNeedWidth } : { expanded: false }
-      )
-    )
-  }, [dockVisible, dockNeedWidth])
+    if (!dockVisible) return
+    void toApiResult(window.api.logcat.setDockState({ expanded: true, minWidth: dockLockWidth }))
+  }, [dockVisible, dockLockWidth])
+  useEffect(() => {
+    if (dockVisible) return
+    void toApiResult(window.api.logcat.setDockState({ expanded: false }))
+  }, [dockVisible])
 
   // 显式拉宽先于展开渲染（窄窗点入口/贴回：dock 出现的同一时刻窗口已够宽）
   const expandDock = async (): Promise<void> => {
-    await toApiResult(window.api.logcat.setDockState({ expanded: true, minWidth: dockNeedWidth }))
+    await toApiResult(window.api.logcat.setDockState({ expanded: true, minWidth: dockLockWidth }))
     setLogDockOpen(true)
   }
 
@@ -504,7 +515,10 @@ const App = (): React.JSX.Element => {
       window.api.logcat.onDockBack(() => {
         void (async () => {
           await toApiResult(
-            window.api.logcat.setDockState({ expanded: true, minWidth: dockNeedWidthRef.current })
+            window.api.logcat.setDockState({
+              expanded: true,
+              minWidth: dockLockWidthOf(dockNeedWidthRef.current)
+            })
           )
           setLogDockOpen(true)
         })()

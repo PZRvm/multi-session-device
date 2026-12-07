@@ -125,6 +125,3 @@ export const emuConsoleExec = async (
     })
   })
 }
-
-/** console save 的 OK 语义为「已写盘」（36.1.9 PoC 实测）；KO/报错由调用侧判别 */
-export const CONSOLE_RESPONSE_OK = 'OK'

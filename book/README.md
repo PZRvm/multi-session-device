@@ -159,7 +159,7 @@ description: Master index of the book — the map of every document. Regenerate 
 - [2026-12-02-编辑窗最小宽度边界.md](notes/issue/2026-12/2026-12-02-编辑窗最小宽度边界.md) — 图片编辑窗最小宽度 960px，在比它窄的工作区或分屏半屏里会比可用区宽；窗口被压到最小宽度以下时反馈文本先截断，再窄产出钮被挤出
 - [2026-12-05-menu-bar-i18n-review.md](notes/issue/2026-12/2026-12-05-menu-bar-i18n-review.md) — 应用菜单栏跟随界面语言（M 级）的 Phase 5 评审——无 P1/P2；两项 P3（窗口菜单两个分支重复两行、解绑函数生产代码未用），Windows 分支未实测与独立身份启动的退出行为记为备查
 
-**Resolved (91)**
+**Resolved (92)**
 
 - [2026-10-10-styled-refactor-review.md](notes/issue/2026-10-10-styled-refactor-review.md) — styled 单 Wrapper 重排过程中发现的既有问题——发丝线隐式 DOM 契约、选中态状态点对比度、重复 CSS 与死钩子等（只记录，未修复）
 - [2026-10-01-book-infra-scripts-missing.md](notes/issue/2026-10/2026-10-01-book-infra-scripts-missing.md) — workflow/git-workflow 引用的 book:index、check-commit-message.mjs、.githooks、git-policy.yml 在本仓库均不存在，规则与基建脱节
@@ -252,6 +252,7 @@ description: Master index of the book — the map of every document. Regenerate 
 - [2026-12-05-branch-review.md](notes/issue/2026-12/2026-12-05-branch-review.md) — 分支 fix/release-inputs-and-menu-i18n 三个提交的评审——无 P1；两项 P2（菜单字典与既有用词不一致、更新接口的页面守卫被放宽也没有测试能发现），七项 P3，附 20 个变异的存活情况与两轮评审的异同
 - [2026-12-05-open-window-titles-keep-old-locale.md](notes/issue/2026-12/2026-12-05-open-window-titles-keep-old-locale.md) — 切换界面语言后已打开窗口的原生标题停在旧语言——各窗口标题只在建窗时取词，窗口菜单里会混出两种语言
 - [2026-12-05-release-inputs-paths-too-broad.md](notes/issue/2026-12/2026-12-05-release-inputs-paths-too-broad.md) — release-kit.config.json 的 releaseInputs.paths 把整个 scripts 目录和 LICENSE 算作打包输入，纯书册工具的改动也会触发“版本已被使用”的报错
+- [2026-12-07-logcat-partial-line-growth.md](notes/issue/2026-12/2026-12-07-logcat-partial-line-growth.md) — Logcat 只在换行后截断文本，持续不换行的输入仍会逐块撑大未完成行
 
 ### notes/learn/
 
@@ -381,6 +382,8 @@ description: Master index of the book — the map of every document. Regenerate 
 - [2026-12-05-publish-path-needs-injected-test.md](notes/learn/2026-12/2026-12-05-publish-path-needs-injected-test.md) — 发布演练只覆盖到校验和为止，发布命令本身要有不依赖真实发布的测试；kit 1.2.0 的 erk publish 因此带着错误被发了出去
 - [2026-12-05-reusable-workflow-command-prefixes.md](notes/learn/2026-12/2026-12-05-reusable-workflow-command-prefixes.md) — 给 electron-release-kit 的可复用工作流传构建期开关与环境变量的做法，以及 GitHub Actions 任务级 if 不能引用 matrix 的限制
 - [2026-12-05-zh-hant-content-check.md](notes/learn/2026-12/2026-12-05-zh-hant-content-check.md) — 查繁体文案里的简体混入，用系统自带的简→繁转换对整个汉字区逐字推导清单，比用语料统计或手列都可靠
+- [2026-12-07-logcat-replay-and-late-callbacks.md](notes/learn/2026-12/2026-12-07-logcat-replay-and-late-callbacks.md) — 日志回放只保留订阅读得到的尾部，测试迟到事件要调用换代前捕获的回调
+- [2026-12-07-uninstrumented-timing-readings.md](notes/learn/2026-12/2026-12-07-uninstrumented-timing-readings.md) — 未插桩的计时读数会因测量序列不同而漂移，先插桩再下结论
 
 ### notes/summary/2026-10/
 
@@ -440,6 +443,9 @@ description: Master index of the book — the map of every document. Regenerate 
 - [2026-12-05-electron-release-kit-migration.md](notes/summary/2026-12/2026-12-05-electron-release-kit-migration.md) — 把版本门禁、打包、Sparkle 嵌入与签名、附件校验和原子发布迁移到 electron-release-kit，保留自持原生桥、主进程安装许可与 asar 校验；本地验证结果与待办
 - [2026-12-05-menu-bar-i18n.md](notes/summary/2026-12/2026-12-05-menu-bar-i18n.md) — 应用菜单栏改为整体跟随界面语言——新增菜单字典与模板，启动时装一次、切换语言时重建；默认菜单项与快捷键不变，含真实 Electron 三语验收、未实测的 Windows 分支与系统绘制部分的边界
 - [2026-12-06-release-1.0.6.md](notes/summary/2026-12/2026-12-06-release-1.0.6.md) — v1.0.6 的发布经过——dev 上演练通过后经 PR #16 合并 main 触发发布，从外部核对标签、附件、校验和与更新包签名，维护者用已安装的 1.0.5 完成真实升级
+- [2026-12-07-audit-followup-batch.md](notes/summary/2026-12/2026-12-07-audit-followup-batch.md) — 全仓审计第二批实施——死代码清理与 top2-5 五项改动全部落地，每项独立提交可单独回退
+- [2026-12-07-frame-index-fingerprint-cache.md](notes/summary/2026-12/2026-12-07-frame-index-fingerprint-cache.md) — 设备扫描的画像外观索引按 JAR 指纹缓存——审计 top1 改动落地，重复调用不再重读 sdklib JAR
+- [2026-12-07-performance-and-invariants.md](notes/summary/2026-12/2026-12-07-performance-and-invariants.md) — Logcat 主进程摄入微基准约 146 倍提速，净减 226 行生产源码，历史回归属性与局部不变量的证明范围
 
 ### notes/task/
 
@@ -469,6 +475,7 @@ description: Master index of the book — the map of every document. Regenerate 
 - [20261106131053-BoCode原版升级.md](notes/think-report/20261106131053-BoCode原版升级.md) — 升级官方 BoCode 的差异、原版 skills 替换方案、68 篇状态迁移及项目约定保留清单
 - [20261106144528-模拟器休眠与运行时隐藏删除.md](notes/think-report/20261106144528-模拟器休眠与运行时隐藏删除.md) — 以官方状态快照加进程退出实现释放内存的休眠，先验证既有 Quick Boot 稳定性；删除入口建议仅停止态显示
 - [20261123152107-应用内更新.md](notes/think-report/20261123152107-应用内更新.md) — 追踪多会话测试浏览器的应用内更新链路，评估 Sparkle、NSIS、发布渠道与安装准备如何迁入多开模拟器
+- [20261207112229-全仓优化审计.md](notes/think-report/20261207112229-全仓优化审计.md) — 按 git ls-files 全仓扫描，从性能、可删代码、历史 bug 测试回补、隐含不变量四个角度审计并给出 top5 改动与实施记录
 
 ### plans/
 
@@ -589,6 +596,8 @@ description: Master index of the book — the map of every document. Regenerate 
 - [2026-12-05-branch-review-fixes.md](plans/2026-12-05-branch-review-fixes.md) — 修复分支评审发现的九项问题与「切换语言后窗口标题不更新」——改字典用词、补守卫与繁体内容的测试、统一 dev 页面地址算法、给菜单安装和语言监听加隔离、让窗口标题跟随语言
 - [2026-12-05-electron-release-kit-migration.md](plans/2026-12-05-electron-release-kit-migration.md) — 把版本门禁、打包、Sparkle 嵌入与签名、附件校验和原子发布交给 electron-release-kit，项目只保留自持原生桥、主进程安装许可与 asar 校验
 - [2026-12-05-menu-bar-i18n.md](plans/2026-12-05-menu-bar-i18n.md) — 应用菜单栏整体跟随界面语言——新增 menu 字典与菜单模板，语言恢复后安装、切换时重建；默认菜单项、快捷键与「设置/检查更新」的出现条件保持不变
+- [2026-12-07-frame-index-fingerprint-cache.md](plans/2026-12-07-frame-index-fingerprint-cache.md) — 设备扫描的画像外观索引按 JAR 指纹缓存，消除每次扫描/创建事务的重复 JAR 解析
+- [2026-12-07-performance-and-invariants.md](plans/2026-12-07-performance-and-invariants.md) — 以 Logcat 为首个切入点，量化日志摄入性能、删除无入口的组件，并用历史回归和不变量约束改动
 - [README.md](plans/README.md) — Plans directory usage — implementation plans land here once the Phase 2 design is complete, with naming and the plan template
 
 ### think-report/
@@ -602,4 +611,4 @@ description: Master index of the book — the map of every document. Regenerate 
 
 - [windows-support.md](todos/windows-support.md) — Windows 支持的六份开发计划清单——每份做什么、解决什么问题
 
-<!-- 485 documents -->
+<!-- 494 documents -->

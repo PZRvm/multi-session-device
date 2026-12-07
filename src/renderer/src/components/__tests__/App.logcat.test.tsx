@@ -76,7 +76,6 @@ describe.each(['darwin', 'win32', 'linux'])('主窗日志 dock（%s）', (platfo
       devices: [runningDevice],
       selectedId: 'd1',
       revision: 1,
-      loaded: true,
       loadError: null,
       storeHealth: { state: 'ok', issues: [] },
       reconciliation: {
@@ -223,7 +222,7 @@ describe.each(['darwin', 'win32', 'linux'])('主窗日志 dock（%s）', (platfo
     render(<App />)
     fireEvent.click(toggleButton())
     await screen.findByRole('log')
-    expect(setDockState).toHaveBeenCalledWith({ expanded: true, minWidth: 1165 })
+    expect(setDockState).toHaveBeenCalledWith({ expanded: true, minWidth: 1168 })
     expect(openLogcatWindow).not.toHaveBeenCalled()
   })
 
@@ -280,9 +279,9 @@ describe.each(['darwin', 'win32', 'linux'])('主窗日志 dock（%s）', (platfo
       dockBackListener?.()
     })
     // mock 的 setDockState 在 expanded 且当前视口不足时把视口拉宽到 minWidth
-    expect(setDockState).toHaveBeenCalledWith({ expanded: true, minWidth: 1165 })
+    expect(setDockState).toHaveBeenCalledWith({ expanded: true, minWidth: 1168 })
     expect(await screen.findByRole('log')).toBeTruthy()
-    expect(window.innerWidth).toBe(1165)
+    expect(window.innerWidth).toBe(1168)
   })
 
   it('设备停止后：入口消失且 dock 自动收起、minWidth 解锁（不留死锁）', async () => {

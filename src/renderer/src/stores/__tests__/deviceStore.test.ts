@@ -62,7 +62,6 @@ describe('deviceStore（快照 + revision 守卫）', () => {
       devices: [],
       selectedId: null,
       revision: -1,
-      loaded: false,
       loadError: null,
       storeHealth: { state: 'ok', issues: [] },
       reconciliation: {
@@ -76,21 +75,19 @@ describe('deviceStore（快照 + revision 守卫）', () => {
     })
   })
 
-  it('load：拉取快照并选中首台，loaded 落定', async () => {
+  it('load：拉取快照并选中首台', async () => {
     apiCalls.list.mockResolvedValue(snapshot([device(), device({ id: 'd2' })], 1))
     await useDeviceStore.getState().load()
     const state = useDeviceStore.getState()
     expect(state.devices).toHaveLength(2)
     expect(state.selectedId).toBe('d1')
     expect(state.revision).toBe(1)
-    expect(state.loaded).toBe(true)
   })
 
-  it('load 失败：loaded 仍落定并保留 loadError（读取失败 ≠ 空库）', async () => {
+  it('load 失败：保留 loadError（读取失败 ≠ 空库）', async () => {
     apiCalls.list.mockRejectedValue(new Error('boom'))
     await useDeviceStore.getState().load()
     const state = useDeviceStore.getState()
-    expect(state.loaded).toBe(true)
     expect(state.devices).toHaveLength(0)
     expect(state.loadError).toBe('boom')
     // 后续成功 load 清掉错误
@@ -271,23 +268,6 @@ describe('deviceStore 网络态切片（plan 2026-10-12-network-switch-group）'
     useDeviceStore.setState({ devices: [device()], network })
     useDeviceStore.getState().applySnapshot(snapshot([device()], 1))
     expect(useDeviceStore.getState().network).toBe(network)
-  })
-
-  it('applyNetworkStates：批量合并（刷新初值恢复）并按当前设备表剪枝（P3-1）', () => {
-    useDeviceStore.setState({
-      devices: [device(), device({ id: 'd2' })],
-      network: { d1: { airplane: true, wifi: false, data: false } }
-    })
-    useDeviceStore.getState().applyNetworkStates({
-      d1: { airplane: false, wifi: true, data: true },
-      d2: { airplane: false, wifi: true, data: true },
-      d3: { airplane: true, wifi: true, data: true }
-    })
-    // d1 被批量值覆盖、d2 新增、d3 不在设备表被剪除
-    expect(useDeviceStore.getState().network).toEqual({
-      d1: { airplane: false, wifi: true, data: true },
-      d2: { airplane: false, wifi: true, data: true }
-    })
   })
 })
 

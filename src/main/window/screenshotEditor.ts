@@ -7,6 +7,7 @@ import { themeWindowBackground } from '../theme'
 import { msg } from '../locale'
 import { rendererDevUrl } from '../rendererUrl'
 import { followLocaleTitle } from './localeTitle'
+import { createWindowSession, type WindowSession } from './session'
 
 // 截图编辑窗控制器（plan 2026-11-02-screenshot-editor T3）：截图会话 Map 登记编辑窗
 // 生命周期——与 settings/logcat 的全局单例差异在多设备并行编辑（每张截图一窗）。
@@ -27,15 +28,9 @@ const WORK_AREA_MARGIN = 80
 const TOOLBAR_ALLOWANCE = 56
 const MIN_WINDOW_HEIGHT = 280
 const DEFAULT_WINDOW_HEIGHT = 520
-/** 就绪超时（settings/logcat 同款口径） */
-const READY_TIMEOUT_MS = 15_000
 
-interface EditorSession {
+interface EditorSession extends WindowSession {
   deviceId: string
-  window: BrowserWindow | null
-  ready: boolean
-  settled: boolean
-  result: Promise<void>
 }
 
 /** 会话 ID → 编辑窗会话登记：open 的单例判据与编辑通道 sender 归属（权限单源——
@@ -77,45 +72,22 @@ export function openScreenshotEditorWindow(
     return current.result
   }
 
-  let resolve!: () => void
-  let reject!: (error: Error) => void
-  const session: EditorSession = {
-    deviceId,
-    window: null,
-    ready: false,
-    settled: false,
-    result: new Promise<void>((done, failed) => {
-      resolve = done
-      reject = failed
-    })
-  }
-  // 构造前保留会话；迟到事件只释放自己的代次
+  const machine = createWindowSession({
+    isCurrent: () => sessions.get(sessionId) === machine.session,
+    release: () => {
+      if (sessions.get(sessionId) !== machine.session) return
+      sessions.delete(sessionId)
+      options?.onRelease?.()
+    },
+    failMessage: (cause) =>
+      msg('loadScreenshotEditorFailed', {
+        detail: cause instanceof Error ? cause.message : String(cause)
+      }),
+    healAfterReady: true
+  })
+  const session = machine.session as EditorSession
+  session.deviceId = deviceId
   sessions.set(sessionId, session)
-  let timeout: ReturnType<typeof setTimeout> | undefined
-  const release = (): void => {
-    if (sessions.get(sessionId) !== session) return
-    sessions.delete(sessionId)
-    options?.onRelease?.()
-  }
-  const settle = (error?: Error): void => {
-    if (session.settled) return
-    session.settled = true
-    clearTimeout(timeout)
-    if (error) reject(error)
-    else resolve()
-  }
-  const fail = (cause: unknown): void => {
-    if (session.settled) return
-    settle(
-      new Error(
-        msg('loadScreenshotEditorFailed', {
-          detail: cause instanceof Error ? cause.message : String(cause)
-        })
-      )
-    )
-    release()
-    if (session.window && !session.window.isDestroyed()) session.window.destroy()
-  }
 
   try {
     const hiddenTitlebar = process.platform === 'darwin'
@@ -190,35 +162,8 @@ export function openScreenshotEditorWindow(
         }
       )
     }
-    window.on('page-title-updated', (event) => event.preventDefault())
     followLocaleTitle(window, 'screenshotEditorWindowTitle')
-    window.on('closed', () => {
-      settle()
-      release()
-    })
-    window.once('ready-to-show', () => {
-      if (sessions.get(sessionId) !== session || session.settled || window.isDestroyed()) return
-      session.ready = true
-      settle()
-      window.show()
-      window.focus()
-    })
-    window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
-    window.webContents.on('did-fail-load', (_event, code, description, _url, isMainFrame) => {
-      if (isMainFrame) fail(new Error(`${description}（${code}）`))
-    })
-    window.webContents.on('render-process-gone', (_event, details) => {
-      // 就绪前崩溃走加载失败收口（reject 给 open 调用方）；就绪后崩溃（settings
-      // 2026-10-10 P2 同款）：settled 已置位，fail 早退不释放——死窗留在登记上，
-      // 再点只聚焦残窗。改为释放登记并销毁残窗，下次 open 重建
-      if (session.ready || session.settled) {
-        release()
-        if (!window.isDestroyed()) window.destroy()
-        return
-      }
-      fail(new Error(msg('wizardRendererExit', { reason: details.reason })))
-    })
-    timeout = setTimeout(() => fail(new Error(msg('wizardLoadTimeout'))), READY_TIMEOUT_MS)
+    machine.attach(window)
     const search = new URLSearchParams(query).toString()
     const load =
       is.dev && process.env['ELECTRON_RENDERER_URL']
@@ -226,9 +171,9 @@ export function openScreenshotEditorWindow(
         : window.loadFile(join(__dirname, '../renderer/screenshot-editor.html'), {
             query: Object.keys(query).length > 0 ? query : undefined
           })
-    void load.catch(fail)
+    void load.catch(machine.fail)
   } catch (error) {
-    fail(error)
+    machine.fail(error)
   }
-  return session.result
+  return machine.result
 }

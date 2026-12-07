@@ -8,15 +8,9 @@ import { getMainWindow } from './index'
 import { msg } from '../locale'
 import { rendererDevUrl } from '../rendererUrl'
 import { followLocaleTitle } from './localeTitle'
+import { createWindowSession, type WindowSession } from './session'
 
-interface LogcatSession {
-  window: BrowserWindow | null
-  ready: boolean
-  settled: boolean
-  result: Promise<void>
-}
-
-let logcatSession: LogcatSession | null = null
+let logcatSession: WindowSession | null = null
 
 export function closeLogcatWindow(): void {
   const window = logcatSession?.window
@@ -36,42 +30,23 @@ export function openLogcatWindow(deviceId?: string): Promise<void> {
     return current.result
   }
 
-  let resolve!: () => void
-  let reject!: (error: Error) => void
-  const session: LogcatSession = {
-    window: null,
-    ready: false,
-    settled: false,
-    result: new Promise<void>((done, failed) => {
-      resolve = done
-      reject = failed
-    })
-  }
-  // 构造前保留会话；迟到事件只释放自己的代次。
-  logcatSession = session
-  let timeout: ReturnType<typeof setTimeout> | undefined
-  const release = (): void => {
-    if (logcatSession === session) logcatSession = null
-  }
-  const settle = (error?: Error): void => {
-    if (session.settled) return
-    session.settled = true
-    clearTimeout(timeout)
-    if (error) reject(error)
-    else resolve()
-  }
-  const fail = (cause: unknown): void => {
-    if (session.settled) return
-    settle(
-      new Error(
-        msg('loadLogcatFailed', {
-          detail: cause instanceof Error ? cause.message : String(cause)
-        })
-      )
-    )
-    release()
-    if (session.window && !session.window.isDestroyed()) session.window.destroy()
-  }
+  const machine = createWindowSession({
+    isCurrent: () => logcatSession === machine.session,
+    release: () => {
+      if (logcatSession === machine.session) logcatSession = null
+    },
+    failMessage: (cause) =>
+      msg('loadLogcatFailed', {
+        detail: cause instanceof Error ? cause.message : String(cause)
+      }),
+    // render-process-gone 无自愈（wizard 同款现状）：一律按加载失败收口
+    onReady: () => {
+      // 独立窗出现 ⇒ 主窗 dock 必然收起（renderer 随后 setLogDockOpen(false)）——
+      // main 侧先解除宽钳制，保证独立窗口态主窗宽度自由，不依赖 renderer 解锁时序
+      dockMinWidth = 0
+    }
+  })
+  logcatSession = machine.session
 
   try {
     const window = new BrowserWindow({
@@ -93,31 +68,9 @@ export function openLogcatWindow(deviceId?: string): Promise<void> {
       autoHideMenuBar: true,
       webPreferences: { preload: join(__dirname, '../preload/index.js'), sandbox: true }
     })
-    session.window = window
-    window.on('page-title-updated', (event) => event.preventDefault())
+    machine.session.window = window
     followLocaleTitle(window, 'logcatWindowTitle')
-    window.on('closed', () => {
-      settle()
-      release()
-    })
-    window.once('ready-to-show', () => {
-      if (logcatSession !== session || session.settled || window.isDestroyed()) return
-      session.ready = true
-      // 独立窗出现 ⇒ 主窗 dock 必然收起（renderer 随后 setLogDockOpen(false)）——
-      // main 侧先解除宽钳制，保证独立窗口态主窗宽度自由，不依赖 renderer 解锁时序
-      dockMinWidth = 0
-      settle()
-      window.show()
-      window.focus()
-    })
-    window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
-    window.webContents.on('did-fail-load', (_event, code, description, _url, isMainFrame) => {
-      if (isMainFrame) fail(new Error(`${description}（${code}）`))
-    })
-    window.webContents.on('render-process-gone', (_event, details) => {
-      fail(new Error(msg('wizardRendererExit', { reason: details.reason })))
-    })
-    timeout = setTimeout(() => fail(new Error(msg('wizardLoadTimeout'))), 15_000)
+    machine.attach(window)
     // 弹出时带上 dock 当前设备（?device=<id>）：日志窗起步即对准目标，无参则首个 running
     const load =
       is.dev && process.env['ELECTRON_RENDERER_URL']
@@ -127,11 +80,11 @@ export function openLogcatWindow(deviceId?: string): Promise<void> {
         : window.loadFile(join(__dirname, '../renderer/logcat.html'), {
             query: deviceId ? { device: deviceId } : undefined
           })
-    void load.catch(fail)
+    void load.catch(machine.fail)
   } catch (error) {
-    fail(error)
+    machine.fail(error)
   }
-  return session.result
+  return machine.result
 }
 
 // dock 展开态的最小宽钳制：不用 setMinimumSize——macOS 上 (0,0) 恢复存在窗口

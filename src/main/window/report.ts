@@ -8,15 +8,9 @@ import { getMainWindow } from './index'
 import { msg } from '../locale'
 import { rendererDevUrl } from '../rendererUrl'
 import { followLocaleTitle } from './localeTitle'
+import { createWindowSession, type WindowSession } from './session'
 
-interface ReportSession {
-  window: BrowserWindow | null
-  ready: boolean
-  settled: boolean
-  result: Promise<void>
-}
-
-let reportSession: ReportSession | null = null
+let reportSession: WindowSession | null = null
 
 /** 当前对账详情窗（无 / 已销毁 = null）——devices 域 sender 白名单用 */
 export function getReportWindow(): BrowserWindow | null {
@@ -37,41 +31,18 @@ export function openReportWindow(): Promise<void> {
     return current.result
   }
 
-  let resolve!: () => void
-  let reject!: (error: Error) => void
-  const session: ReportSession = {
-    window: null,
-    ready: false,
-    settled: false,
-    result: new Promise<void>((done, failed) => {
-      resolve = done
-      reject = failed
-    })
-  }
-  reportSession = session
-  let timeout: ReturnType<typeof setTimeout> | undefined
-  const release = (): void => {
-    if (reportSession === session) reportSession = null
-  }
-  const settle = (error?: Error): void => {
-    if (session.settled) return
-    session.settled = true
-    clearTimeout(timeout)
-    if (error) reject(error)
-    else resolve()
-  }
-  const fail = (cause: unknown): void => {
-    if (session.settled) return
-    settle(
-      new Error(
-        msg('loadReportWindowFailed', {
-          detail: cause instanceof Error ? cause.message : String(cause)
-        })
-      )
-    )
-    release()
-    if (session.window && !session.window.isDestroyed()) session.window.destroy()
-  }
+  const machine = createWindowSession({
+    isCurrent: () => reportSession === machine.session,
+    release: () => {
+      if (reportSession === machine.session) reportSession = null
+    },
+    failMessage: (cause) =>
+      msg('loadReportWindowFailed', {
+        detail: cause instanceof Error ? cause.message : String(cause)
+      }),
+    healAfterReady: true
+  })
+  reportSession = machine.session
 
   try {
     const window = new BrowserWindow({
@@ -94,42 +65,17 @@ export function openReportWindow(): Promise<void> {
       autoHideMenuBar: true,
       webPreferences: { preload: join(__dirname, '../preload/index.js'), sandbox: true }
     })
-    session.window = window
-    window.on('page-title-updated', (event) => event.preventDefault())
     followLocaleTitle(window, 'reportWindowTitle')
-    window.on('closed', () => {
-      settle()
-      release()
-    })
-    window.once('ready-to-show', () => {
-      if (reportSession !== session || session.settled || window.isDestroyed()) return
-      session.ready = true
-      settle()
-      window.show()
-      window.focus()
-    })
-    window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
-    window.webContents.on('did-fail-load', (_event, code, description, _url, isMainFrame) => {
-      if (isMainFrame) fail(new Error(`${description}（${code}）`))
-    })
-    window.webContents.on('render-process-gone', (_event, details) => {
-      if (session.ready || session.settled) {
-        release()
-        if (!window.isDestroyed()) window.destroy()
-        return
-      }
-      fail(new Error(msg('wizardRendererExit', { reason: details.reason })))
-    })
-    timeout = setTimeout(() => fail(new Error(msg('wizardLoadTimeout'))), 15_000)
+    machine.attach(window)
     const load =
       is.dev && process.env['ELECTRON_RENDERER_URL']
         ? window.loadURL(rendererDevUrl('report.html'))
         : window.loadFile(join(__dirname, '../renderer/report.html'))
-    void load.catch(fail)
+    void load.catch(machine.fail)
   } catch (error) {
-    fail(error)
+    machine.fail(error)
   }
-  return session.result
+  return machine.result
 }
 
 export function registerReportIpc(): void {

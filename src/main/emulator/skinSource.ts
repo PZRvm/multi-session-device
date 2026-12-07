@@ -3,7 +3,7 @@ import { mkdir, readFile, rename, rm, writeFile, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import { net } from 'electron'
 import catalog from './skinSources.json'
-import { inspectSkinImage, SkinImageBudget } from './skinImageLimits'
+import { SkinImageBudget } from './skinImageLimits'
 import {
   importedSkinsRoot,
   parseSkinLayout,
@@ -39,9 +39,6 @@ const TOTAL_LIMIT = 64 * 1024 * 1024
 export const gitBlobId = (bytes: Buffer): string =>
   createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex')
 
-/** Header metadata and limits are verified before renderer decoding. */
-export const skinImageMime = (bytes: Buffer): string => inspectSkinImage(bytes).mime
-
 const boundedFetch = async (url: string): Promise<string> => {
   const signal = AbortSignal.timeout(30_000)
   let response: Response
@@ -49,7 +46,9 @@ const boundedFetch = async (url: string): Promise<string> => {
     // Chromium 使用系统代理；Node fetch 的直连在代理网络下可能不可用。
     response = await net.fetch(url, { signal, credentials: 'omit' })
   } catch (cause) {
-    const timedOut = signal.aborted || (cause instanceof Error && cause.name === 'TimeoutError')
+    // 按 name 判别（不 instanceof Error）：DOMException 不继承 Error，且 vmThreads
+    // 跨 realm 下 instanceof 失效（vitest.setup.ts 的池切换背景）
+    const timedOut = signal.aborted || (cause as { name?: string } | null)?.name === 'TimeoutError'
     throw new Error(
       timedOut
         ? msg('officialRequestTimeout')

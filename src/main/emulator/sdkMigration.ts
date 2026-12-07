@@ -236,11 +236,6 @@ export function setMigrationFlagForTest(value: boolean): void {
   journalPresent = value
 }
 
-/** journal 文件在场（含 done 待清的瞬时窗口）——异步盘面真值（评估入口用） */
-export async function hasPendingMigration(deps: MigrationDeps): Promise<boolean> {
-  return (await loadMigrationJournal(deps)) !== null
-}
-
 // ---- 目录扫描与目标根判定 ----
 
 /** 顶层条目扫描：清掉 .tmp-* 半成品（bootstrap 残留）后逐条 walk 统计字节/文件数 */

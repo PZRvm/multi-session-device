@@ -6,17 +6,18 @@ import type { DeviceRuntimeView, LogcatBatchMessage, LogcatLine } from '@shared/
 import { msg } from '../locale'
 
 // 日志域（plan 2026-10-10-logcat-panel）：每台 running 设备一个 `adb logcat` 会话，
-// 环形缓冲 + 批量推送 + ack 流控。与投屏域的刻意差异（写在通道注释，此处不重复）：
+// 有界回放 + 批量推送 + ack 流控。与投屏域的刻意差异（写在通道注释，此处不重复）：
 // 任意窗口可订阅、洪泛时丢最旧保最新。
 
-const RING_CAP = 5000
 /** 订阅回放的尾行数（首包） */
-export const LOGCAT_REPLAY_LINES = 500
+const LOGCAT_REPLAY_LINES = 500
 const FLUSH_INTERVAL_MS = 250
 const FLUSH_LINE_THRESHOLD = 200
 /** 单订阅者已发未 ack 的行数上限：超出即在本批丢弃最旧（保最新） */
 const BACKLOG_LIMIT = 2000
 const LINE_MAX_CHARS = 4000
+/** 半行截断标记（issue 2026-12-07-logcat-partial-line-growth）：随截断的完成行送出 */
+const LINE_TRUNCATION_MARK = '…'
 const KILL_TIMEOUT_MS = 3000
 
 interface LogcatSubscriber {
@@ -28,20 +29,21 @@ interface LogcatSubscriber {
 interface LogcatSession {
   deviceId: string
   runId: string
-  serial: string
   /** spawn 同步失败原因（adb 缺失等）：订阅即报错，不再静默空态 */
   spawnError: string | null
   child: ChildProcess | null
   /** 会话内单调递增行号 */
   seq: number
-  /** 环形缓冲（超限批量裁头）；订阅回放与暂停恢复的读源 */
-  ring: LogcatLine[]
+  /** 已 flush 日志的回放尾；已发送数组不再修改 */
+  replay: LogcatLine[]
   /** 攒批中的行（行数阈值或 flush 定时器触发发送） */
   pending: LogcatLine[]
   subscribers: Map<number, LogcatSubscriber>
   flushTimer: ReturnType<typeof setTimeout> | null
-  /** stdout 半行拼接 */
+  /** stdout 半行拼接（上限 LINE_MAX_CHARS，超出截断） */
   partial: string
+  /** 半行因超上限被截断：换行到达时给送出的行补省略号标记 */
+  partialTruncated: boolean
   cleanup: Promise<void> | null
 }
 
@@ -148,6 +150,7 @@ export function createLogcatManager(deps: LogcatManagerDeps): LogcatManager {
     if (session.pending.length === 0) return
     const lines = session.pending
     session.pending = []
+    session.replay = session.replay.concat(lines).slice(-LOGCAT_REPLAY_LINES)
     for (const subscriber of session.subscribers.values()) {
       if (subscriber.contents.isDestroyed()) continue
       const backlog = subscriber.batches.reduce((sum, entry) => sum + entry.count, 0)
@@ -162,14 +165,25 @@ export function createLogcatManager(deps: LogcatManagerDeps): LogcatManager {
     session.partial += chunk
     const parts = session.partial.split('\n')
     session.partial = parts.pop() ?? ''
-    for (const raw of parts) {
-      const text = raw.length > LINE_MAX_CHARS ? raw.slice(0, LINE_MAX_CHARS) : raw
-      if (text.length === 0 && session.pending.length === 0 && session.ring.length === 0) continue
+    // 半行硬上限（issue 2026-12-07-logcat-partial-line-growth）：持续无换行的 stdout
+    // 不再无限撑大 partial；截断事实记进标记，换行后随完成行送出（文本有界不变）
+    let headMark = session.partialTruncated
+    if (session.partial.length > LINE_MAX_CHARS) {
+      session.partial = session.partial.slice(0, LINE_MAX_CHARS)
+      session.partialTruncated = true
+    } else {
+      session.partialTruncated = false
+    }
+    for (let index = 0; index < parts.length; index += 1) {
+      const raw = parts[index]
+      let text = raw.length > LINE_MAX_CHARS ? raw.slice(0, LINE_MAX_CHARS) : raw
+      if (index === 0 && headMark) {
+        text += LINE_TRUNCATION_MARK
+        headMark = false
+      }
+      if (text.length === 0 && session.pending.length === 0 && session.replay.length === 0) continue
       session.seq += 1
-      const line: LogcatLine = { seq: session.seq, text }
-      session.ring.push(line)
-      if (session.ring.length > RING_CAP) session.ring.splice(0, session.ring.length - RING_CAP)
-      session.pending.push(line)
+      session.pending.push({ seq: session.seq, text })
       if (session.pending.length >= FLUSH_LINE_THRESHOLD) flushNow(session)
     }
     if (session.pending.length > 0 && !session.flushTimer) {
@@ -182,15 +196,15 @@ export function createLogcatManager(deps: LogcatManagerDeps): LogcatManager {
     const session: LogcatSession = {
       deviceId: device.id,
       runId: device.runId,
-      serial: device.serial,
       spawnError: null,
       child: null,
       seq: 0,
-      ring: [],
+      replay: [],
       pending: [],
       subscribers: new Map(),
       flushTimer: null,
       partial: '',
+      partialTruncated: false,
       cleanup: null
     }
     sessions.set(device.id, session)
@@ -266,8 +280,7 @@ export function createLogcatManager(deps: LogcatManagerDeps): LogcatManager {
       existing.batches = []
     }
     const subscriber = session.subscribers.get(contents.id)!
-    // 回放即缓冲尾（pending 中的行已在 ring 里，同步流程无间隙可补）
-    sendBatch(session, subscriber, session.ring.slice(-LOGCAT_REPLAY_LINES), true, 0)
+    sendBatch(session, subscriber, session.replay, true, 0)
   }
 
   const restoreRecoverySubscribers = (id: string): void => {

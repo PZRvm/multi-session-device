@@ -3,6 +3,7 @@ import { stat } from 'node:fs/promises'
 import { IPC_CHANNELS } from '@shared/ipc-channels'
 import type { DeviceProfile, ImageCatalogResult, SdkProgress, SdkSourceMode } from '@shared/types'
 import { appIcon } from '../app-icon'
+import { androidUserHomeFor } from './androidUserHome'
 import { detectSdk } from './sdk'
 import { avdmanagerPathFor, listDeviceProfiles } from './profiles'
 import { jarFingerprint, sdklibJarPathFor } from './profileMetadata'
@@ -78,6 +79,9 @@ export const profilesCached = async (root: string): Promise<DeviceProfile[]> => 
   const profiles = await listDeviceProfiles({
     sdkRoot: root,
     javaHome: javaHomeFor(root),
+    // android-user 恒定应用数据目录（issue 2026-10-11 问题三）：共享态不落共享根，
+    // 与 create/edit 的直查路径同一口径（审计 2026-12-07 top4）
+    userHome: androidUserHomeFor(),
     avdmanagerPath: avdmanagerPathFor(root),
     jarPath: sdklibJarPathFor(root)
   })

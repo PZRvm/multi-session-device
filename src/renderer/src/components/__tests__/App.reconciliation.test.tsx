@@ -78,7 +78,6 @@ beforeEach(() => {
     devices: [],
     selectedId: null,
     revision: -1,
-    loaded: false,
     loadError: null,
     // review P3-6：zustand 单例跨用例泄漏，显式复位视图桶初值
     sourceBucket: 'app-owned',
@@ -150,7 +149,7 @@ describe('App 对账汇总提示（plan 设计 5）', () => {
       >
     ).mockResolvedValue(quiet)
     render(<App />)
-    await waitFor(() => expect(useDeviceStore.getState().loaded).toBe(true))
+    await waitFor(() => expect(useDeviceStore.getState().revision).toBeGreaterThanOrEqual(0))
     expect(dialog).not.toHaveBeenCalled()
     expect(acknowledgeReconciliation).not.toHaveBeenCalled()
   })
@@ -167,7 +166,7 @@ describe('App 对账汇总提示（plan 设计 5）', () => {
       >
     ).mockResolvedValue(hiddenSnapshot)
     render(<App />)
-    await waitFor(() => expect(useDeviceStore.getState().loaded).toBe(true))
+    await waitFor(() => expect(useDeviceStore.getState().revision).toBeGreaterThanOrEqual(0))
     await waitFor(() => expect(acknowledgeReconciliation).toHaveBeenCalledWith('sig-anomaly-1'))
     expect(dialog).not.toHaveBeenCalled()
     expect(reportWindowOpen).not.toHaveBeenCalled()
