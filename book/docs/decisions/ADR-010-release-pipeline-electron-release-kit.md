@@ -31,8 +31,8 @@ ADR-009 之后，发布链仍然全部放在本仓库：`electron-builder-releas
 - 应用内的 Sparkle 框架从 2.9.6 变为 2.10.1，许可证位置从 `Contents/Resources/ThirdPartyLicenses/Sparkle-LICENSE.txt` 变为 `Contents/Resources/sparkle/LICENSE`。
 - 主程序写入基于 appId 派生的稳定 `LC_UUID`。
 - Windows 安装包改名为 `multi-session-device-<版本>-win-x64-setup.exe`，校验和文件改名为 `SHA256SUMS.txt`；GitHub Release 标题变为 `多开模拟器 v<版本>`，正文追加源码提交与安装包说明。
-- 本地 macOS 打包（`build:unpack`、`build:win`、`build:mac`）需要同时提供 Sparkle 公钥与私钥；隔离测试包改用工具包的试用构建（`ERK_KIT_CONFIG` 指向另一份配置）。
-- `electron-release-kit` 与被调用的工作流必须属于同一个 major，跨 major 升级时两边一起改。
+- 本地 macOS 打包时，`erk build` 只需要 Sparkle 公钥，`erk mac-artifacts` 生成签名时才同时需要公钥与私钥；隔离测试包改用工具包的试用构建（`ERK_KIT_CONFIG` 指向另一份配置）。
+- npm 开发依赖与可复用工作流使用同一个固定版本，升级时同步修改。工作流在打包前校验所需的 CLI 能力。
 
 保持不变的部分：更新源地址、appId、EdDSA 密钥对、DMG 与 zip 的文件名、Release 附件的种类，以及主进程的更新协调代码。已安装的 1.0.4 沿原更新源升级，不需要迁移。
 

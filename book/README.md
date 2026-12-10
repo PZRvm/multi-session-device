@@ -598,6 +598,7 @@ description: Master index of the book — the map of every document. Regenerate 
 - [2026-12-05-menu-bar-i18n.md](plans/2026-12-05-menu-bar-i18n.md) — 应用菜单栏整体跟随界面语言——新增 menu 字典与菜单模板，语言恢复后安装、切换时重建；默认菜单项、快捷键与「设置/检查更新」的出现条件保持不变
 - [2026-12-07-frame-index-fingerprint-cache.md](plans/2026-12-07-frame-index-fingerprint-cache.md) — 设备扫描的画像外观索引按 JAR 指纹缓存，消除每次扫描/创建事务的重复 JAR 解析
 - [2026-12-07-performance-and-invariants.md](plans/2026-12-07-performance-and-invariants.md) — 以 Logcat 为首个切入点，量化日志摄入性能、删除无入口的组件，并用历史回归和不变量约束改动
+- [2026-12-10-erk-162-trial.md](plans/2026-12-10-erk-162-trial.md) — 验证多开模拟器升级到 electron-release-kit 1.6.2 后的双平台发布链
 - [README.md](plans/README.md) — Plans directory usage — implementation plans land here once the Phase 2 design is complete, with naming and the plan template
 
 ### think-report/
@@ -611,4 +612,4 @@ description: Master index of the book — the map of every document. Regenerate 
 
 - [windows-support.md](todos/windows-support.md) — Windows 支持的六份开发计划清单——每份做什么、解决什么问题
 
-<!-- 494 documents -->
+<!-- 495 documents -->
