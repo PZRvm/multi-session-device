@@ -384,6 +384,7 @@ description: Master index of the book — the map of every document. Regenerate 
 - [2026-12-05-zh-hant-content-check.md](notes/learn/2026-12/2026-12-05-zh-hant-content-check.md) — 查繁体文案里的简体混入，用系统自带的简→繁转换对整个汉字区逐字推导清单，比用语料统计或手列都可靠
 - [2026-12-07-logcat-replay-and-late-callbacks.md](notes/learn/2026-12/2026-12-07-logcat-replay-and-late-callbacks.md) — 日志回放只保留订阅读得到的尾部，测试迟到事件要调用换代前捕获的回调
 - [2026-12-07-uninstrumented-timing-readings.md](notes/learn/2026-12/2026-12-07-uninstrumented-timing-readings.md) — 未插桩的计时读数会因测量序列不同而漂移，先插桩再下结论
+- [2026-12-10-pin-kit-and-workflow.md](notes/learn/2026-12/2026-12-10-pin-kit-and-workflow.md) — 移动的 @v1 可以先于锁文件升级，老 CLI 会在新版工作流的能力检查处停止
 
 ### notes/summary/2026-10/
 
@@ -446,6 +447,7 @@ description: Master index of the book — the map of every document. Regenerate 
 - [2026-12-07-audit-followup-batch.md](notes/summary/2026-12/2026-12-07-audit-followup-batch.md) — 全仓审计第二批实施——死代码清理与 top2-5 五项改动全部落地，每项独立提交可单独回退
 - [2026-12-07-frame-index-fingerprint-cache.md](notes/summary/2026-12/2026-12-07-frame-index-fingerprint-cache.md) — 设备扫描的画像外观索引按 JAR 指纹缓存——审计 top1 改动落地，重复调用不再重读 sdklib JAR
 - [2026-12-07-performance-and-invariants.md](notes/summary/2026-12/2026-12-07-performance-and-invariants.md) — Logcat 主进程摄入微基准约 146 倍提速，净减 226 行生产源码，历史回归属性与局部不变量的证明范围
+- [2026-12-10-erk-162-trial.md](notes/summary/2026-12/2026-12-10-erk-162-trial.md) — 多开模拟器用 electron-release-kit 1.6.2 构建 macOS arm64 和 Windows x64 并通过发布附件校验
 
 ### notes/task/
 
@@ -598,6 +600,7 @@ description: Master index of the book — the map of every document. Regenerate 
 - [2026-12-05-menu-bar-i18n.md](plans/2026-12-05-menu-bar-i18n.md) — 应用菜单栏整体跟随界面语言——新增 menu 字典与菜单模板，语言恢复后安装、切换时重建；默认菜单项、快捷键与「设置/检查更新」的出现条件保持不变
 - [2026-12-07-frame-index-fingerprint-cache.md](plans/2026-12-07-frame-index-fingerprint-cache.md) — 设备扫描的画像外观索引按 JAR 指纹缓存，消除每次扫描/创建事务的重复 JAR 解析
 - [2026-12-07-performance-and-invariants.md](plans/2026-12-07-performance-and-invariants.md) — 以 Logcat 为首个切入点，量化日志摄入性能、删除无入口的组件，并用历史回归和不变量约束改动
+- [2026-12-10-erk-162-trial.md](plans/2026-12-10-erk-162-trial.md) — 验证多开模拟器升级到 electron-release-kit 1.6.2 后的双平台发布链
 - [README.md](plans/README.md) — Plans directory usage — implementation plans land here once the Phase 2 design is complete, with naming and the plan template
 
 ### think-report/
@@ -611,4 +614,4 @@ description: Master index of the book — the map of every document. Regenerate 
 
 - [windows-support.md](todos/windows-support.md) — Windows 支持的六份开发计划清单——每份做什么、解决什么问题
 
-<!-- 494 documents -->
+<!-- 497 documents -->
